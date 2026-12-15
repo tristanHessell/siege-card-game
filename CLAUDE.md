@@ -45,3 +45,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
 - Balance is a first pass: about 65% attacker wins in AI-vs-AI play.
+
+## Deployment
+
+- `.github/workflows/deploy.yml` tests, builds and deploys `dist/` to GitHub Pages on every push to `main` (or manually via "Run workflow"). Requires Settings → Pages → Source set to "GitHub Actions".
