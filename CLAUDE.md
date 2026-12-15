@@ -1,0 +1,47 @@
+# Siege: project guide
+
+A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScript + Vite, no backend, no runtime dependencies.
+
+## Commands
+
+- `npm install` then `npm run dev`: start the dev server.
+- `npm run build`: type-check, then production build into `dist/` (relative base, works on any static host).
+- `npm run typecheck`: `tsc --noEmit` over `src/`.
+- `npm test`: engine tests (`node:test` run through `tsx`).
+- `npm run sim -- 40`: AI-vs-AI balance simulation across every leader pairing (40 games each).
+
+## Architecture
+
+- `src/engine/` is a pure rules engine with no DOM access. It must stay that way so it can be tested and simulated headlessly.
+  - `types.ts` data model. `config.ts` rule constants (`RULES`) and bands.
+  - `cards.ts` card definitions and keyword text. `leaders.ts` leaders. `decks.ts` deck building and legality.
+  - `engine.ts` state, move generation (`legalMoves`), and move application (`applyMove`). All rules live here.
+  - `ai.ts` one-ply AI that plays on a masked copy of the state (it cannot see hidden cards or the opponent's hand).
+- `src/ui/app.ts` renders the game as HTML strings into `#app` and handles clicks by event delegation. The UI only ever applies moves taken from `legalMoves()`; it never re-implements rules.
+- `src/style.css` is linked from `index.html` (not imported in TS).
+- `tests/` and `scripts/` run under `tsx` and are not part of the `tsc` project.
+
+## How the game works (as implemented)
+
+- Each player has one 30-card deck per role: 15 shared cards (identical in both decks, `sharedFifteen`) plus 15 role cards.
+- A distance counter runs from the keep (0) out to the start distance. The attacker wins at 0. The defender wins by pushing the counter `routMargin` past the start, or by surviving `roundLimit` rounds.
+- Two rows of four slots per side. Only front-row units attack unless they have Reach. An attack on an empty enemy front row moves the counter.
+- Setup: the defender places cards (face down by default) with no action cap, then rounds begin. Each round both draw, the attacker gains income, then players alternate up to 3 actions each.
+- Every attack, spell and ability gives the opponent one response window, only if they hold a usable reaction.
+- Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stop the counter at their anchor.
+- Barrage cards are played from hand, are unstoppable, need the counter to be far out (`minCounter`), and return to hand at end of round.
+- Resources are gold and food. A leader's `identity` decides which cards are legal in its decks.
+
+## Conventions
+
+- Moves are plain objects. `applyMove` validates by comparing `JSON.stringify` against `legalMoves`, so always pass a move taken from that list unchanged.
+- Add new keywords in three places: the `Keyword` union in `types.ts`, `KEYWORD_TEXT` in `cards.ts`, and the rule itself in `engine.ts`.
+- Balance knobs live in `config.ts` (`RULES`) and `leaders.ts`. After changing them, run `npm run sim` and `npm test`.
+
+## Known gaps (design is parked or unfinished)
+
+- Not implemented: the Traitor in the Ranks card, the Merchant's Bribe (replaced by Open the Treasury), tournament sets of two games and their scoring, a deck builder, hotseat play, magic and mana, attacker legal bands.
+- Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
+- The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
+- A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
+- Balance is a first pass: about 65% attacker wins in AI-vs-AI play.
