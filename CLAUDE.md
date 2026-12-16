@@ -34,6 +34,8 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 
 ## Conventions
 
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`, `ci:` ...). A husky `commit-msg` hook runs commitlint locally (installed by `npm install`), and `.github/workflows/commitlint.yml` checks PR commits, PR titles and pushes to `main`.
+
 - Moves are plain objects. `applyMove` validates by comparing `JSON.stringify` against `legalMoves`, so always pass a move taken from that list unchanged.
 - Add new keywords in three places: the `Keyword` union in `types.ts`, `KEYWORD_TEXT` in `cards.ts`, and the rule itself in `engine.ts`.
 - Balance knobs live in `config.ts` (`RULES`) and `leaders.ts`. After changing them, run `npm run sim` and `npm test`.
