@@ -10,6 +10,8 @@ export const RULES = {
   drawPerRound: 1,
   handCap: 7,
   actionsPerRound: 3,
+  /** Actions a player takes in a row before the opponent gets their turn. */
+  actionsPerTurn: 2,
   /** Defender wins when the round limit is reached ("the relief army arrives"). */
   roundLimit: 14,
   /** Defender wins by rout when the counter is pushed this far past the starting distance. */

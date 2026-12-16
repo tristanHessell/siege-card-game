@@ -133,6 +133,8 @@ export interface GameState {
   players: Record<Role, PlayerState>;
   board: Record<Role, Row[]>;
   active: Role;
+  /** The active player's `actionsUsed` when their current turn began. */
+  turnStart: number;
   pending: Pending | null;
   winner: Role | null;
   winReason: string;
