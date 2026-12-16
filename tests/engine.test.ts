@@ -101,10 +101,21 @@ test('actions are capped per round', () => {
     const play = find(legalMoves(st, 'attacker'), (m) => m.t === 'play') as Move;
     applyMove(st, 'attacker', play);
     // defender answers with a pass so the attacker keeps acting
-    if (st.active === 'defender' && i === 0) applyMove(st, 'defender', { t: 'pass' });
+    if (st.active === 'defender') applyMove(st, 'defender', { t: 'pass' });
   }
   // attacker is out of actions; with the defender passed, the round has rolled over
   assert.equal(st.round, 2);
+});
+
+test('a player takes two actions before the opponent acts', () => {
+  const st = roundGame();
+  st.players.attacker.res.food = 20;
+  giveCard(st, 'attacker', 'levy');
+  applyMove(st, 'attacker', find(legalMoves(st, 'attacker'), (m) => m.t === 'play') as Move);
+  assert.equal(st.active, 'attacker');
+  giveCard(st, 'attacker', 'levy');
+  applyMove(st, 'attacker', find(legalMoves(st, 'attacker'), (m) => m.t === 'play') as Move);
+  assert.equal(st.active, 'defender');
 });
 
 test('combat: both sides are wounded and wounds weaken the unit', () => {

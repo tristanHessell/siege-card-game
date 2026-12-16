@@ -91,6 +91,7 @@ export function createGame(opts: { attacker: LeaderDef; defender: LeaderDef; see
     startCounter: opts.defender.keep,
     board: { attacker: emptyBoard(), defender: emptyBoard() },
     active: 'defender',
+    turnStart: 0,
     pending: null,
     winner: null,
     winReason: '',
@@ -711,10 +712,14 @@ function isDone(st: GameState, role: Role): boolean {
 
 function advanceTurn(st: GameState, justActed: Role): void {
   if (st.winner || st.phase === 'over') return;
+  const me = st.players[justActed];
   const o = other(justActed);
-  if (!isDone(st, o)) st.active = o;
-  else if (!isDone(st, justActed)) st.active = justActed;
-  else endRound(st);
+  const turnLeft = me.actionsUsed - st.turnStart < RULES.actionsPerTurn;
+  if (!isDone(st, justActed) && (turnLeft || isDone(st, o))) st.active = justActed;
+  else if (!isDone(st, o)) {
+    st.active = o;
+    st.turnStart = st.players[o].actionsUsed;
+  } else endRound(st);
 }
 
 function startRound(st: GameState): void {
@@ -739,6 +744,7 @@ function startRound(st: GameState): void {
     if (st.winner) return;
   }
   st.active = 'attacker';
+  st.turnStart = 0;
 }
 
 function endRound(st: GameState): void {

@@ -26,7 +26,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Each player has one 30-card deck per role: 15 shared cards (identical in both decks, `sharedFifteen`) plus 15 role cards.
 - A distance counter runs from the keep (0) out to the start distance. The attacker wins at 0. The defender wins by pushing the counter `routMargin` past the start, or by surviving `roundLimit` rounds.
 - Two rows of four slots per side. Only front-row units attack unless they have Reach. An attack on an empty enemy front row moves the counter.
-- Setup: the defender places cards (face down by default) with no action cap, then rounds begin. Each round both draw, the attacker gains income, then players alternate up to 3 actions each.
+- Setup: the defender places cards (face down by default) with no action cap, then rounds begin. Each round both draw, the attacker gains income, then players take turns of up to `actionsPerTurn` (2) actions, up to `actionsPerRound` (3) each.
 - Every attack, spell and ability gives the opponent one response window, only if they hold a usable reaction.
 - Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stop the counter at their anchor.
 - Barrage cards are played from hand, are unstoppable, need the counter to be far out (`minCounter`), and return to hand at end of round.

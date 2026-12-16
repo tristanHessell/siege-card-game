@@ -363,7 +363,7 @@ function renderStart(): void {
     <details class="howto"><summary>How to play</summary>
       <ul>
         <li>A counter tracks the attacker's distance from the keep. The attacker wins at the keep; the defender wins by driving the line back to the camp, or by holding out ${RULES.roundLimit} rounds.</li>
-        <li>Each round both players draw a card, the attacker gains income, then you alternate up to ${RULES.actionsPerRound} actions each. The opponent gets one chance to respond to attacks and spells.</li>
+        <li>Each round both players draw a card, the attacker gains income, then you take turns of up to ${RULES.actionsPerTurn} actions, ${RULES.actionsPerRound} actions each per round. The opponent gets one chance to respond to attacks and spells.</li>
         <li>Each side has two rows of four slots. Only front-row units attack (Reach lets back-row units shoot too). An attack on an empty front row moves the counter.</li>
         <li>Defender cards enter face down and flip when they fight. Fixed cards are destroyed when the line passes their anchor.</li>
         <li>Each unit has one number: attack and health together. Wounds weaken it.</li>
