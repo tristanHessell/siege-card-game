@@ -314,12 +314,35 @@ test('attacker barrage wastes the shot on non-fixed cards but reveals them', () 
 
 test('upkeep drains the defender each round', () => {
   const st = roundGame();
-  spawn(st, 'defender', 'palisade', 0, 0);
-  spawn(st, 'defender', 'watchtower', 1, 0);
+  spawn(st, 'defender', 'palisade', 1, 0); // walls have no upkeep
+  spawn(st, 'defender', 'watchtower', 1, 2);
   const before = st.players.defender.res.food;
   applyMove(st, 'attacker', { t: 'pass' });
   applyMove(st, 'defender', { t: 'pass' });
-  assert.equal(st.players.defender.res.food, before - 2);
+  assert.equal(st.players.defender.res.food, before - 1);
+});
+
+test('walls can only be played in the back row', () => {
+  const st = roundGame();
+  const wall = spawn(st, 'defender', 'stone_wall', 1, 0);
+  st.board.defender[1] = st.board.defender[1].map(() => null);
+  st.players.defender.hand.push(wall);
+  st.players.defender.res = { gold: 9, food: 9 };
+  st.counter = 8;
+  st.active = 'defender';
+  const plays = legalMoves(st, 'defender').filter((m) => m.t === 'play' && m.uid === wall.uid);
+  assert.ok(plays.length > 0);
+  assert.ok(plays.every((m) => m.t === 'play' && m.row === 1));
+});
+
+test('a standing wall stops attackers pushing through an empty front row', () => {
+  const st = roundGame();
+  st.board.defender = st.board.defender.map((r) => r.map(() => null));
+  const wall = spawn(st, 'defender', 'palisade', 1, 0);
+  const atk = spawn(st, 'attacker', 'swordsman', 0, 0);
+  const moves = legalMoves(st, 'attacker').filter((m) => m.t === 'attack' && m.uid === atk.uid);
+  assert.ok(!moves.some((m) => m.t === 'attack' && m.target.kind === 'through'));
+  assert.ok(moves.some((m) => m.t === 'attack' && m.target.kind === 'card' && m.target.uid === wall.uid));
 });
 
 test('the round limit hands the defender the win', () => {
