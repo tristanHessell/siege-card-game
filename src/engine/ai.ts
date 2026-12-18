@@ -20,7 +20,7 @@ function maskedView(st: GameState, role: Role): GameState {
 
 function boardValue(st: GameState, role: Role): number {
   return uniqueCards(st, role).reduce(
-    (sum, c) => sum + Math.max(0, c.def.value - c.damage) * (c.def.mobility === 'fixed' ? 1.2 : 1),
+    (sum, c) => sum + Math.max(0, c.def.value + (c.armor ?? 0) - c.damage) * (c.def.mobility === 'fixed' ? 1.2 : 1),
     0,
   );
 }

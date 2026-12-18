@@ -8,6 +8,8 @@ interface Opts {
   minCounter?: number;
   maxCopies?: number;
   upkeep?: boolean;
+  only?: string[];
+  unique?: boolean;
 }
 
 function card(
@@ -33,6 +35,8 @@ function card(
     minCounter: o.minCounter,
     maxCopies: o.maxCopies,
     upkeep: o.upkeep,
+    only: o.only,
+    unique: o.unique,
   };
 }
 
@@ -99,6 +103,98 @@ const shared: CardDef[] = [
   }),
 ];
 
+// ---------------------------------------------------------------- regional units (shared)
+// Units only some civilisations' tech trees offer.
+const regional: CardDef[] = [
+  card('skirmisher', 'Skirmisher', 'unit', 2, { food: 1 }, 'Cheap ranged screen. Never hits hard.', {
+    kw: { reach: true, capped: 1 },
+  }),
+  card('cavalry_archer', 'Cavalry Archer', 'unit', 2, { gold: 1, food: 1 }, 'Shoots on the move.', {
+    kw: { reach: true, charge: true },
+  }),
+  card('camel', 'Camel Rider', 'unit', 3, { gold: 1, food: 1 }, 'Fast desert cavalry.', {
+    kw: { charge: true },
+    only: ['byzantines', 'persians', 'saracens', 'turks'],
+  }),
+  card('eagle_warrior', 'Eagle Warrior', 'unit', 3, { food: 2 }, 'Swift Mesoamerican infantry that scouts ahead.', {
+    kw: { scout: true },
+    only: ['aztecs', 'mayans'],
+  }),
+  card('hand_cannoneer', 'Hand Cannoneer', 'unit', 3, { gold: 2, food: 1 }, 'Gunpowder infantry: slow, loud, deadly.', {
+    kw: { reach: true },
+    only: ['byzantines', 'chinese', 'japanese', 'koreans', 'spanish', 'teutons', 'turks'],
+  }),
+];
+
+// ---------------------------------------------------------------- unique units (shared)
+function uu(
+  id: string,
+  civ: string,
+  name: string,
+  value: number,
+  cost: Partial<Pool>,
+  text: string,
+  o: Opts = {},
+): CardDef {
+  return card(id, name, 'unit', value, cost, text, { ...o, only: [civ], unique: true, maxCopies: 2 });
+}
+
+const unique: CardDef[] = [
+  uu('longbowman', 'britons', 'Longbowman', 3, { food: 1, gold: 1 }, 'Britons. Outranges every other archer.', {
+    mobility: 'retreat',
+    anchor: 3,
+    kw: { reach: true },
+  }),
+  uu('cataphract', 'byzantines', 'Cataphract', 4, { gold: 2, food: 1 }, 'Byzantines. Armoured horse that tramples infantry.', {
+    kw: { charge: true },
+  }),
+  uu('woad_raider', 'celts', 'Woad Raider', 3, { food: 2 }, 'Celts. Fast infantry that appears out of the mist.', {
+    kw: { stealth: true },
+  }),
+  uu('chu_ko_nu', 'chinese', 'Chu Ko Nu', 2, { food: 1, gold: 1 }, 'Chinese. A repeating crossbow: always hits for 3.', {
+    kw: { reach: true, fixedDamage: 3 },
+  }),
+  uu('throwing_axeman', 'franks', 'Throwing Axeman', 3, { food: 2, gold: 1 }, 'Franks. Infantry that hurls axes over the line.', {
+    kw: { reach: true },
+  }),
+  uu('huskarl', 'goths', 'Huskarl', 3, { food: 1 }, 'Goths. Cheap, tough, and good at tearing down buildings.', {
+    kw: { breaker: true },
+  }),
+  uu('samurai', 'japanese', 'Samurai', 4, { food: 2, gold: 1 }, 'Japanese. A duellist who cuts down anything.'),
+  uu('mangudai', 'mongols', 'Mangudai', 3, { food: 1, gold: 2 }, 'Mongols. Mounted archers who strike from anywhere.', {
+    kw: { reach: true, charge: true },
+  }),
+  uu('war_elephant', 'persians', 'War Elephant', 6, { food: 3, gold: 2 }, 'Persians. Slow, enormous, and it flattens walls.', {
+    kw: { breaker: true },
+  }),
+  uu('mameluke', 'saracens', 'Mameluke', 4, { gold: 2, food: 1 }, 'Saracens. Camel riders who throw scimitars.', {
+    kw: { charge: true, reach: true },
+  }),
+  uu('teutonic_knight', 'teutons', 'Teutonic Knight', 5, { food: 2, gold: 2 }, 'Teutons. Slow, heavily armoured infantry.'),
+  uu('janissary', 'turks', 'Janissary', 3, { food: 1, gold: 2 }, 'Turks. Elite hand gunners.', {
+    kw: { reach: true, fixedDamage: 3 },
+  }),
+  uu('berserk', 'vikings', 'Berserk', 4, { food: 2, gold: 1 }, 'Vikings. Fights on through any wound.'),
+  uu('jaguar_warrior', 'aztecs', 'Jaguar Warrior', 4, { food: 2, gold: 1 }, 'Aztecs. Elite infantry that hunts other infantry.'),
+  uu('tarkan', 'huns', 'Tarkan', 3, { food: 1, gold: 2 }, 'Huns. Raiding horsemen that burn buildings.', {
+    kw: { charge: true, breaker: true },
+  }),
+  uu('war_wagon', 'koreans', 'War Wagon', 4, { food: 2, gold: 2 }, 'Koreans. An armoured cart full of archers.', {
+    kw: { reach: true },
+  }),
+  uu('plumed_archer', 'mayans', 'Plumed Archer', 2, { food: 1, gold: 1 }, 'Mayans. Fast archers who scout as they go.', {
+    kw: { reach: true, scout: true },
+  }),
+  uu('conquistador', 'spanish', 'Conquistador', 4, { food: 1, gold: 3 }, 'Spanish. Mounted hand gunners.', {
+    kw: { charge: true, reach: true },
+  }),
+  uu('missionary', 'spanish', 'Missionary', 1, { gold: 1 }, 'Spanish. A mounted monk who heals the wounded.', {
+    mobility: 'retreat',
+    anchor: 3,
+    kw: { heal: 2 },
+  }),
+];
+
 // ---------------------------------------------------------------- defender
 const defender: CardDef[] = [
   card('palisade', 'Palisade Wall', 'unit', 4, { food: 1 }, 'Cheap timber wall. Blocks the counter.', {
@@ -151,6 +247,13 @@ const defender: CardDef[] = [
 
 // ---------------------------------------------------------------- attacker
 const attacker: CardDef[] = [
+  card('bombard_cannon', 'Bombard Cannon', 'barrage', 0, { gold: 2, food: 1 }, 'Barrage: 3 damage to a fixed card. Hitting anything else wastes the shot and reveals it. Only while the counter is 4+. Returns to hand each round.', {
+    effect: { t: 'barrage', damage: 3 },
+    minCounter: 4,
+    maxCopies: 2,
+    kw: { unstoppable: true },
+    only: ['turks', 'spanish'],
+  }),
   card('sapper', 'Sapper', 'unit', 2, { food: 1 }, 'Brings walls down.', { kw: { breaker: true } }),
   card('ram', 'Battering Ram', 'unit', 4, { food: 3 }, 'Smashes through fixed defences.', {
     kw: { breaker: true },
@@ -178,12 +281,13 @@ const attacker: CardDef[] = [
   }),
 ];
 
-export const SHARED_CARDS = shared;
+export const SHARED_CARDS = [...shared, ...regional, ...unique];
+export const UNIQUE_CARDS = unique;
 export const DEFENDER_CARDS = defender;
 export const ATTACKER_CARDS = attacker;
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(
-  [...shared, ...defender, ...attacker].map((c) => [c.id, c]),
+  [...shared, ...regional, ...unique, ...defender, ...attacker].map((c) => [c.id, c]),
 );
 
 /** Stand-in used by the AI for opposing face-down cards it cannot see. */
