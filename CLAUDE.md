@@ -31,7 +31,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Two rows of four slots per side. Only front-row units attack unless they have Reach. An attack on an empty enemy front row moves the counter.
 - Setup: the defender places cards (face down by default) with no action cap, then rounds begin. Each round both draw, the attacker gains income, then players take turns of up to `actionsPerTurn` (2) actions, up to `actionsPerRound` (3) each.
 - Every attack, spell and ability gives the opponent one response window, only if they hold a usable reaction.
-- Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stop the counter at their anchor.
+- Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stand in the front row, have no upkeep, and stop the counter at their anchor. Palisades and stone walls take 1 slot, the gatehouse 2. `RULES.wallsStopPushes` (off) would also stop attackers pushing through an empty front row while a wall stands; with it on, AI attackers won only about 13% of games.
 - Barrage cards are played from hand, are unstoppable, need the counter to be far out (`minCounter`), and return to hand at end of round.
 - Resources are gold and food. A leader's `identity` decides which cards are legal in its decks.
 - Leaders are the 18 Age of Kings and Conquerors civilisations, built with `civ()` in `leaders.ts`. The original three leaders (Merchant Prince, Warlord, Nomad Chieftain) survive only as test fixtures in `tests/fixtures.ts`, to cover engine rules no civilisation uses (food-only identity, `nomad`, `relocate`). Their passives are data in `LeaderStatics` (`types.ts`): damage, armor and discounts by unit group (`unitGroups` in `engine.ts`: infantry, reach, charge, fixed), heal bonus, extra opening cards, defender income, regen, bounty. Abilities are `LeaderAbility` kinds resolved in `resolveLeader`. Targeted ones (`bombard`) generate one `{ t: 'leader', target }` move per enemy card.
@@ -51,7 +51,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
-- Balance: about 48% attacker wins with the search AI at `roundLimit` 9, `routMargin` 2. Civilisations range from about 34% (Celts) to 66% (Goths) overall. Goths, Persians and Turks remain strong defenders; Celts, Spanish, Mayans and Chinese remain weak.
+- Balance: about 55% attacker wins with the search AI at `roundLimit` 12, `routMargin` 2 (`roundLimit` 9 gives about 32%). Civilisations range from about 32% (Celts) to 69% (Goths) overall, from 3 games per pairing, so expect ±10 points of noise per civ.
 
 ## Deployment
 
