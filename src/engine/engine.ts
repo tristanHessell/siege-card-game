@@ -366,8 +366,7 @@ function playMoves(st: GameState, role: Role, setup: boolean): Move[] {
     if (d.kind === 'unit') {
       if (role === 'defender' && d.anchor !== undefined && st.counter < d.anchor) continue;
       const span = kwNum(d, 'span') ?? 1;
-      // Walls stand in the back row; other spanning cards hold the front.
-      const rows = d.kw.blocks ? [1] : d.kw.span ? [0] : [0, 1];
+      const rows = d.kw.span || d.kw.blocks ? [0] : [0, 1];
       for (const row of rows) {
         for (let slot = 0; slot + span <= RULES.slots; slot++) {
           let free = true;
