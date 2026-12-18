@@ -35,7 +35,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { armor: { fixed: 1 } },
     staticText: 'Fixed cards enter with +1 value.',
     activated: { kind: 'bombard', name: 'Greek Fire', text: 'Once per game: deal 2 damage to any enemy card.', limit: 'game', amount: 2 },
-    start: { defender: { gold: 8, food: 14 }, attacker: { gold: 3, food: 4 } },
+    start: { defender: { gold: 8, food: 14 }, attacker: { gold: 3, food: 2 } },
   }),
   civ('celts', 'Celts', 'Fast infantry and siege engines that fire quickly.', 'Infantry and siege civilisation', {
     lacks: ['crossbowmen', 'cavalry_archer'],
@@ -92,7 +92,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { goldDiscount: true },
     staticText: 'Once per round, the first card you pay gold for costs 1 less gold.',
     activated: { kind: 'market', name: 'Market', text: 'Once per round: trade 2 food for 2 gold, or 2 gold for 2 food.', limit: 'round', amount: 2 },
-    start: { defender: { gold: 8, food: 12 }, attacker: { gold: 3, food: 1 } },
+    start: { defender: { gold: 8, food: 11 }, attacker: { gold: 3, food: 0 } },
   }),
   civ('teutons', 'Teutons', 'Armoured infantry, strong castles and healing monks.', 'Infantry civilisation', {
     lacks: ['cavalry', 'raiders', 'cavalry_archer'],
@@ -143,7 +143,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { discount: { reach: 'gold' } },
     staticText: 'Units with Reach cost 1 less gold.',
     activated: { kind: 'treasury', name: 'El Dorado', text: 'Once per game: gain 2 gold and 2 food.', limit: 'game', gain: { gold: 2, food: 2 } },
-    start: { defender: { gold: 8, food: 17 }, attacker: { gold: 3, food: 4 } },
+    start: { defender: { gold: 8, food: 18 }, attacker: { gold: 3, food: 5 } },
     income: { gold: 1, food: 3 },
   }),
   civ('spanish', 'Spanish', 'Conquistadors, missionaries, and gold from every conquest.', 'Gunpowder and monk civilisation', {
