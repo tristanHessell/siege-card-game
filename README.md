@@ -18,7 +18,7 @@ npm run sim -- 40  # AI vs AI balance simulation
 
 Pick a side and a leader on the start screen, then play against the built-in opponent.
 
-- A counter shows how far the attacker is from the keep. The attacker wins at the keep. The defender wins by driving the line back to the camp, or by holding for 14 rounds.
+- A counter shows how far the attacker is from the keep. The attacker wins at the keep. The defender wins by driving the line back to the camp, or by holding for 8 rounds.
 - Each round: both players draw, the attacker gains income, then you take turns of up to two actions each, up to three actions per round.
 - Click a card in your hand, then a highlighted slot or target. Click one of your units to attack with it.
 - The opponent gets one chance to respond to each attack or spell if they hold a reaction card.
