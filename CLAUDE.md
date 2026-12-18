@@ -51,7 +51,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
-- Balance is a first pass: about 65% attacker wins in AI-vs-AI play.
+- Balance: about 46% attacker wins in AI-vs-AI play (`roundLimit` 8, `routMargin` 2). `roundLimit` 9 gives about 56%.
 
 ## Deployment
 
