@@ -40,13 +40,14 @@ export const LEADERS: LeaderDef[] = [
     statics: { damage: { vsFixed: 1 } },
     staticText: 'Attacks on fixed cards deal +1 damage.',
     activated: { kind: 'rally', name: 'War Cry', text: 'Once per game: your units get +1 until the end of the round.', limit: 'game', amount: 1 },
+    start: { defender: { gold: 9, food: 16 }, attacker: { gold: 3, food: 3 } },
   }),
   civ('chinese', 'Chinese', 'A large starting population and cheap technology.', 'Archer civilisation', {
     lacks: ['ram'],
     statics: { startCards: 2 },
     staticText: 'Start the game with 2 extra cards in hand.',
     activated: { kind: 'draw', name: 'Imperial Examination', text: 'Once per game: draw 2 cards.', limit: 'game', amount: 2 },
-    start: { defender: { gold: 8, food: 12 }, attacker: { gold: 3, food: 1 } },
+    start: { defender: { gold: 9, food: 16 }, attacker: { gold: 3, food: 3 } },
   }),
   civ('franks', 'Franks', 'Heavily armoured knights and free farm upgrades.', 'Cavalry civilisation', {
     lacks: ['crossbowmen', 'ballista'],
@@ -58,7 +59,7 @@ export const LEADERS: LeaderDef[] = [
     lacks: ['stone_wall', 'gatehouse'],
     statics: { foodDiscount: true },
     staticText: 'Once per round, the first card you pay food for costs 1 less food.',
-    activated: { kind: 'conscript', name: 'Huskarl Horde', text: 'Once per round, pay 2 food: your next card play does not use an action.', limit: 'round' },
+    activated: { kind: 'conscript', name: 'Huskarl Horde', text: 'Once per game, pay 2 food: your next card play does not use an action.', limit: 'game' },
   }),
   civ('japanese', 'Japanese', 'Infantry that strike fast, and rich fishing fleets.', 'Infantry civilisation', {
     lacks: ['heavy_horse'],
@@ -77,7 +78,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { defenderIncome: true },
     staticText: 'You collect your income every round, even while defending.',
     activated: { kind: 'treasury', name: 'Royal Granary', text: 'Once per game: gain 2 gold and 2 food.', limit: 'game', gain: { gold: 2, food: 2 } },
-    start: { defender: { gold: 6, food: 10 }, attacker: { gold: 3, food: 3 } },
+    start: { defender: { gold: 4, food: 8 }, attacker: { gold: 3, food: 3 } },
     income: { gold: 1, food: 1 },
   }),
   civ('saracens', 'Saracens', 'A great market, camel riders and archers that sting walls.', 'Camel and naval civilisation', {
@@ -129,6 +130,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { discount: { reach: 'gold' } },
     staticText: 'Units with Reach cost 1 less gold.',
     activated: { kind: 'treasury', name: 'El Dorado', text: 'Once per game: gain 2 gold and 2 food.', limit: 'game', gain: { gold: 2, food: 2 } },
+    income: { gold: 1, food: 3 },
   }),
   civ('spanish', 'Spanish', 'Conquistadors, missionaries, and gold from every conquest.', 'Gunpowder and monk civilisation', {
     lacks: ['ballista'],

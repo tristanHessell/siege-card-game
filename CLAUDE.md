@@ -16,7 +16,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
   - `types.ts` data model. `config.ts` rule constants (`RULES`) and bands.
   - `cards.ts` card definitions and keyword text. `leaders.ts` leaders. `decks.ts` deck building and legality.
   - `engine.ts` state, move generation (`legalMoves`), and move application (`applyMove`). All rules live here.
-  - `ai.ts` one-ply AI that plays on a masked copy of the state (it cannot see hidden cards or the opponent's hand).
+  - `ai.ts` AI that searches on a masked copy of the state (it cannot see hidden cards or the opponent's hand). `DEFAULT_AI` looks 4 plies ahead, keeps the best 4 moves per node, and assumes the opponent plays its own best-scoring move. `GREEDY_AI` is the old one-ply AI. A full `npm run sim` now takes several times longer.
 - `src/ui/app.ts` renders the game as HTML strings into `#app` and handles clicks by event delegation. The UI only ever applies moves taken from `legalMoves()`; it never re-implements rules.
   - Every face-up card is rendered with `data-card="<uid>"`. Double-clicking one opens a details dialog (`cardDetailHTML`) showing its stats, text and keywords. Each click re-renders the board, so the browser's `dblclick` never fires; `checkDoubleClick` detects two clicks on the same uid within 400 ms instead. The dialog lives in `#card-detail` on `document.body`, outside `#app`, so a re-render does not close it. Hidden cards never open it.
   - Keyword lists shown to the player (the side panel and the card dialog) are sorted alphabetically. Keep new keyword lists sorted too.
@@ -51,7 +51,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
-- Balance is a first pass: about 65% attacker wins in AI-vs-AI play.
+- Balance: about 48% attacker wins with the search AI at `roundLimit` 9, `routMargin` 2. Civilisations range from about 34% (Celts) to 66% (Goths) overall. Goths, Persians and Turks remain strong defenders; Celts, Spanish, Mayans and Chinese remain weak.
 
 ## Deployment
 
