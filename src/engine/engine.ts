@@ -400,7 +400,7 @@ function attackMoves(st: GameState, role: Role): Move[] {
   const front = rowCards(st, enemy, 0);
   const back = rowCards(st, enemy, 1);
   // A standing wall must be broken before the attacker can push through an empty front row.
-  const walled = role === 'attacker' && uniqueCards(st, enemy).some((c) => c.def.kw.blocks);
+  const walled = RULES.wallsStopPushes && role === 'attacker' && uniqueCards(st, enemy).some((c) => c.def.kw.blocks);
   for (const c of uniqueCards(st, role)) {
     if (c.def.kind !== 'unit' || c.def.kw.passive) continue;
     if (c.actedRound === st.round || c.restUntil >= st.round) continue;

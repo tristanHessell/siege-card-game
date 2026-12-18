@@ -335,7 +335,11 @@ test('walls can only be played in the back row', () => {
   assert.ok(plays.every((m) => m.t === 'play' && m.row === 1));
 });
 
-test('a standing wall stops attackers pushing through an empty front row', () => {
+test('with wallsStopPushes, a standing wall stops attackers pushing through an empty front row', (t) => {
+  (RULES as { wallsStopPushes: boolean }).wallsStopPushes = true;
+  t.after(() => {
+    (RULES as { wallsStopPushes: boolean }).wallsStopPushes = false;
+  });
   const st = roundGame();
   st.board.defender = st.board.defender.map((r) => r.map(() => null));
   const wall = spawn(st, 'defender', 'palisade', 1, 0);

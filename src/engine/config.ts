@@ -24,6 +24,8 @@ export const RULES = {
   roleSize: 15,
   /** Upkeep a defender pays each round per fixed card with `upkeep`. */
   upkeepPerCard: 1,
+  /** Whether a standing wall stops the attacker pushing through an empty front row. */
+  wallsStopPushes: false as boolean,
 } as const;
 
 export type Band = 'keep' | 'approach' | 'open';
