@@ -51,7 +51,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
-- Balance: about 42% attacker wins with the search AI (46% with the old one-ply AI), at `roundLimit` 8, `routMargin` 2. Civilisations range from about 28% (Chinese) to 71% (Goths) overall.
+- Balance: about 48% attacker wins with the search AI at `roundLimit` 9, `routMargin` 2. Civilisations range from about 34% (Celts) to 66% (Goths) overall. Goths, Persians and Turks remain strong defenders; Celts, Spanish, Mayans and Chinese remain weak.
 
 ## Deployment
 
