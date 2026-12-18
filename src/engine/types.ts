@@ -52,6 +52,10 @@ export interface CardDef {
   maxCopies?: number;
   /** Defender pays 1 supply per round for each of these on the board. */
   upkeep?: boolean;
+  /** Only these leaders (civilisation ids) may use the card: unique and regional units. */
+  only?: string[];
+  /** A civilisation's unique unit. Each one gets two copies in its owner's shared fifteen. */
+  unique?: boolean;
   text: string;
 }
 
@@ -121,6 +125,8 @@ export interface LeaderDef {
   keep: number;
   start: Record<Role, Pool>;
   income: Pool;
+  /** Generic card ids missing from this civilisation's tech tree. */
+  lacks?: string[];
   /** Short historical flavour line (e.g. the civilisation's speciality). */
   flavor?: string;
   statics: LeaderStatics;

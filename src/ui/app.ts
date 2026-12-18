@@ -1,6 +1,8 @@
 import {
   KEYWORD_TEXT,
   LEADERS,
+  UNIQUE_CARDS,
+  legalForLeader,
   LEADER_BY_ID,
   RULES,
   applyMove,
@@ -15,7 +17,7 @@ import {
   legalMoves,
   locate,
 } from '../engine';
-import type { CardDef, CardInst, GameState, Keyword, Move, Role } from '../engine';
+import type { CardDef, CardInst, GameState, Keyword, LeaderDef, Move, Role } from '../engine';
 
 let root: HTMLElement;
 let state: GameState | null = null;
@@ -431,10 +433,17 @@ function render(): void {
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
 }
 
+function uniqueNames(l: LeaderDef): string {
+  return UNIQUE_CARDS.filter((d) => legalForLeader(l, d))
+    .map((d) => d.name)
+    .join(', ');
+}
+
 function renderStart(): void {
   const opts = LEADERS.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
   const leaders = LEADERS.map(
     (l) => `<div class="lcard"><b>${esc(l.name)}</b>${l.flavor ? ` <span class="flavor">${esc(l.flavor)}</span>` : ''}<p>${esc(l.blurb)}</p>
+      <p><i>Unique units:</i> ${esc(uniqueNames(l))}</p>
       <p><i>Passive:</i> ${esc(l.staticText)}</p>
       ${l.activated ? `<p><i>${esc(l.activated.name)}:</i> ${esc(l.activated.text)}</p>` : ''}
       <p class="res">Defender start \u{1FA99}${l.start.defender.gold} \u{1F33E}${l.start.defender.food} · Attacker start \u{1FA99}${l.start.attacker.gold} \u{1F33E}${l.start.attacker.food}, income \u{1FA99}${l.income.gold} \u{1F33E}${l.income.food}</p></div>`,

@@ -26,6 +26,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 ## How the game works (as implemented)
 
 - Each player has one 30-card deck per role: 15 shared cards (identical in both decks, `sharedFifteen`) plus 15 role cards.
+- Decks follow each civilisation's tech tree: `CardDef.only` restricts unique and regional units (camels, eagle warriors, hand cannoneers, bombard cannons) to listed civilisation ids, and `LeaderDef.lacks` removes generic cards a civilisation does not have. Each civilisation's unique units (`unique: true`) take two copies each at the start of its shared fifteen.
 - A distance counter runs from the keep (0) out to the start distance. The attacker wins at 0. The defender wins by pushing the counter `routMargin` past the start, or by surviving `roundLimit` rounds.
 - Two rows of four slots per side. Only front-row units attack unless they have Reach. An attack on an empty enemy front row moves the counter.
 - Setup: the defender places cards (face down by default) with no action cap, then rounds begin. Each round both draw, the attacker gains income, then players take turns of up to `actionsPerTurn` (2) actions, up to `actionsPerRound` (3) each.
@@ -33,7 +34,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stop the counter at their anchor.
 - Barrage cards are played from hand, are unstoppable, need the counter to be far out (`minCounter`), and return to hand at end of round.
 - Resources are gold and food. A leader's `identity` decides which cards are legal in its decks.
-- Leaders: the original three (Merchant Prince, Warlord, Nomad Chieftain) plus the 18 Age of Kings and Conquerors civilisations, built with `civ()` in `leaders.ts`. Their passives are data in `LeaderStatics` (`types.ts`): damage, armor and discounts by unit group (`unitGroups` in `engine.ts`: infantry, reach, charge, fixed), heal bonus, extra opening cards, defender income, regen, bounty. Abilities are `LeaderAbility` kinds resolved in `resolveLeader`. Targeted ones (`bombard`) generate one `{ t: 'leader', target }` move per enemy card.
+- Leaders are the 18 Age of Kings and Conquerors civilisations, built with `civ()` in `leaders.ts`. The original three leaders (Merchant Prince, Warlord, Nomad Chieftain) survive only as test fixtures in `tests/fixtures.ts`, to cover engine rules no civilisation uses (food-only identity, `nomad`, `relocate`). Their passives are data in `LeaderStatics` (`types.ts`): damage, armor and discounts by unit group (`unitGroups` in `engine.ts`: infantry, reach, charge, fixed), heal bonus, extra opening cards, defender income, regen, bounty. Abilities are `LeaderAbility` kinds resolved in `resolveLeader`. Targeted ones (`bombard`) generate one `{ t: 'leader', target }` move per enemy card.
 
 ## Conventions
 

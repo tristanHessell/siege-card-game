@@ -4,6 +4,7 @@ import {
   LEADER_BY_ID,
   LEADERS,
   RULES,
+  UNIQUE_CARDS,
   applyMove,
   awaiting,
   buildDeck,
@@ -20,9 +21,7 @@ import {
 } from '../src/engine';
 import type { GameState, Move, Role } from '../src/engine';
 
-const merchant = LEADER_BY_ID.merchant;
-const warlord = LEADER_BY_ID.warlord;
-const nomad = LEADER_BY_ID.nomad;
+import { merchant, nomad, warlord } from './fixtures';
 
 /** A game already past setup, with empty hands so tests control everything. */
 function roundGame(att = merchant, def = merchant): GameState {
@@ -454,7 +453,7 @@ test('civ abilities: bombard, raid, market, reveal, mend, rally, draw', () => {
 });
 
 test('every civilisation pairing plays to a finish', () => {
-  const civs = LEADERS.slice(3);
+  const civs = LEADERS;
   for (let i = 0; i < civs.length; i++) {
     const st = createGame({ attacker: civs[i], defender: civs[(i + 5) % civs.length], seed: i + 1 });
     let steps = 0;
@@ -465,4 +464,30 @@ test('every civilisation pairing plays to a finish', () => {
     }
     assert.ok(st.winner, `${civs[i].name} game finished`);
   }
+});
+
+test('each civilisation has two copies of its unique units in both decks', () => {
+  for (const leader of LEADERS) {
+    const uniques = UNIQUE_CARDS.filter((d) => d.only!.includes(leader.id));
+    assert.ok(uniques.length >= 1, `${leader.name} has a unique unit`);
+    for (const role of ['attacker', 'defender'] as Role[]) {
+      const ids = buildDeck(leader, role).map((d) => d.id);
+      for (const u of uniques) assert.equal(ids.filter((id) => id === u.id).length, 2, `${leader.name} ${u.name}`);
+    }
+  }
+});
+
+test('decks follow each civilisation tech tree', () => {
+  for (const leader of LEADERS) {
+    for (const role of ['attacker', 'defender'] as Role[]) {
+      for (const d of buildDeck(leader, role)) {
+        assert.ok(!leader.lacks?.includes(d.id), `${leader.name} lacks ${d.name}`);
+        if (d.only) assert.ok(d.only.includes(leader.id), `${d.name} is not available to ${leader.name}`);
+      }
+    }
+  }
+  const aztecs = buildDeck(LEADER_BY_ID.aztecs, 'attacker').map((d) => d.id);
+  assert.ok(!aztecs.includes('cavalry') && !aztecs.includes('knight'), 'no horses in the Americas');
+  assert.ok(aztecs.includes('eagle_warrior'));
+  assert.ok(buildDeck(LEADER_BY_ID.turks, 'attacker').some((d) => d.id === 'bombard_cannon'));
 });
