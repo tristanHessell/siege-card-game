@@ -35,7 +35,7 @@ export const LEADERS: LeaderDef[] = [
     statics: { armor: { fixed: 1 } },
     staticText: 'Fixed cards enter with +1 value.',
     activated: { kind: 'bombard', name: 'Greek Fire', text: 'Once per game: deal 2 damage to any enemy card.', limit: 'game', amount: 2 },
-    start: { defender: { gold: 8, food: 14 }, attacker: { gold: 3, food: 2 } },
+    start: { defender: { gold: 8, food: 14 }, attacker: { gold: 3, food: 3 } },
   }),
   civ('celts', 'Celts', 'Fast infantry and siege engines that fire quickly.', 'Infantry and siege civilisation', {
     lacks: ['crossbowmen', 'cavalry_archer'],

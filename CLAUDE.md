@@ -51,7 +51,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Card costs are paid in full when a card is played, including face-down ones. Pay-on-reveal is undecided.
 - The `reload` keyword exists in the engine but no current card uses it (siege is handled by Barrage cards).
 - A hidden spanning card is drawn wide, so it reveals that it spans. Decide whether that leak is acceptable.
-- Balance: about 55% attacker wins with the search AI at `roundLimit` 12, `routMargin` 2 (`roundLimit` 9 gives about 32%). Civilisations range from about 32% (Celts) to 69% (Goths) overall, from 3 games per pairing, so expect ±10 points of noise per civ.
+- Balance: about 50% attacker wins with the search AI at `roundLimit` 14, `routMargin` 2, from 10 games per pairing (3,240 games). Every civilisation is within about 47–54% overall (±3.5 points noise each), tuned mainly through per-role starting food in `leaders.ts`. Fewer than 10 games per pairing is unreliable: seeds are shared across pairings, so 3-game runs were off by 15 points.
 
 ## Deployment
 
