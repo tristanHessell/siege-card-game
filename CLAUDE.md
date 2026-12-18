@@ -18,6 +18,8 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
   - `engine.ts` state, move generation (`legalMoves`), and move application (`applyMove`). All rules live here.
   - `ai.ts` one-ply AI that plays on a masked copy of the state (it cannot see hidden cards or the opponent's hand).
 - `src/ui/app.ts` renders the game as HTML strings into `#app` and handles clicks by event delegation. The UI only ever applies moves taken from `legalMoves()`; it never re-implements rules.
+  - Every face-up card is rendered with `data-card="<uid>"`. Double-clicking one opens a details dialog (`cardDetailHTML`) showing its stats, text and keywords. Each click re-renders the board, so the browser's `dblclick` never fires; `checkDoubleClick` detects two clicks on the same uid within 400 ms instead. The dialog lives in `#card-detail` on `document.body`, outside `#app`, so a re-render does not close it. Hidden cards never open it.
+  - Keyword lists shown to the player (the side panel and the card dialog) are sorted alphabetically. Keep new keyword lists sorted too.
 - `src/style.css` is linked from `index.html` (not imported in TS).
 - `tests/` and `scripts/` run under `tsx` and are not part of the `tsc` project.
 
@@ -36,6 +38,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`, `ci:` ...). A husky `commit-msg` hook runs commitlint locally (installed by `npm install`), and `.github/workflows/commitlint.yml` checks PR commits, PR titles and pushes to `main`.
 
+- For UI changes, add a screenshot to the PR: run the dev server, capture the change with Playwright (preinstalled in cloud sessions), commit the image under `docs/screenshots/`, and embed it in the PR description.
 - Moves are plain objects. `applyMove` validates by comparing `JSON.stringify` against `legalMoves`, so always pass a move taken from that list unchanged.
 - Add new keywords in three places: the `Keyword` union in `types.ts`, `KEYWORD_TEXT` in `cards.ts`, and the rule itself in `engine.ts`.
 - Balance knobs live in `config.ts` (`RULES`) and `leaders.ts`. After changing them, run `npm run sim` and `npm test`.
