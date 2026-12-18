@@ -237,3 +237,12 @@ select { font: inherit; color: var(--text); background: var(--panel2); border: 1
   .side { position: static; }
   .card .text { display: none; }
 }
+
+/* ------------------------------------------------------------- card detail */
+.carddetail .dialog { text-align: left; max-width: 460px; }
+.carddetail table { border-collapse: collapse; margin-bottom: 12px; }
+.carddetail th { text-align: left; padding: 2px 16px 2px 0; opacity: 0.75; font-weight: normal; }
+.carddetail .cardtext { font-style: italic; }
+.carddetail h3 { margin-bottom: 4px; }
+.carddetail .kwlist p { margin: 4px 0; }
+.carddetail button { margin-top: 12px; }

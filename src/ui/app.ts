@@ -25,6 +25,8 @@ let preferDown = true;
 let aiTimer = 0;
 
 const AI_DELAY_MS = 650;
+/** Cards drawn in the latest render, by uid, so a double click can open their details. */
+const shownCards = new Map<number, CardInst>();
 
 // ------------------------------------------------------------------ small helpers
 
@@ -89,6 +91,7 @@ function cardHTML(c: CardInst, o: CardOpts): string {
   }
 
   const d = c.def;
+  shownCards.set(c.uid, c);
   cls.push(d.kind);
   if (!c.faceUp) cls.push('facedown');
   const chips: string[] = [];
@@ -106,7 +109,7 @@ function cardHTML(c: CardInst, o: CardOpts): string {
     value = `<div class="value kind">${cap(d.kind)}</div>`;
   }
   const costRole = o.inHand ? c.owner : null;
-  return `<div class="${cls.join(' ')}" ${act} title="${esc(d.text)}">
+  return `<div class="${cls.join(' ')}" ${act} data-card="${c.uid}" title="${esc(d.text)}">
     <div class="top"><span class="name">${esc(d.name)}</span><span class="cost">${costHTML(state, costRole, d)}</span></div>
     ${value}
     <div class="chips">${chips.join('')}</div>
@@ -243,7 +246,77 @@ function statusLine(st: GameState): string {
   return `Your move — ${left} action${left === 1 ? '' : 's'} left. Pick a card from your hand, or one of your units to attack.`;
 }
 
+function cardDetailHTML(c: CardInst): string {
+  const d = c.def;
+  const rows: string[] = [`<tr><th>Type</th><td>${cap(d.kind)}</td></tr>`];
+  if (d.kind === 'unit') {
+    const cur = currentValue(c);
+    rows.push(`<tr><th>Value</th><td>${cur}${cur !== d.value ? ` (base ${d.value})` : ''}</td></tr>`);
+  }
+  const cost = Object.entries(d.cost)
+    .filter(([, n]) => n)
+    .map(([r, n]) => `${n} ${r}`)
+    .join(', ');
+  rows.push(`<tr><th>Cost</th><td>${cost || 'Free'}</td></tr>`);
+  if (d.kind === 'unit') rows.push(`<tr><th>Mobility</th><td>${cap(d.mobility)}</td></tr>`);
+  if (d.anchor !== undefined) rows.push(`<tr><th>Anchor</th><td>${d.anchor}</td></tr>`);
+  if (d.minCounter !== undefined) rows.push(`<tr><th>Playable</th><td>Line at ${d.minCounter} or further</td></tr>`);
+  if (d.upkeep) rows.push('<tr><th>Upkeep</th><td>1 supply per round</td></tr>');
+  if (!c.faceUp) rows.push('<tr><th>State</th><td>Face down</td></tr>');
+  const kws = (Object.entries(d.kw) as [Keyword, true | number][])
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `<p><b>${esc(kwLabel(k, v))}</b> – ${esc(KEYWORD_TEXT[k])}</p>`)
+    .join('');
+  return `<div class="overlay carddetail" data-close="1"><div class="dialog">
+    <h2>${esc(d.name)}</h2>
+    <table>${rows.join('')}</table>
+    <p class="cardtext">${esc(d.text)}</p>
+    ${kws ? `<h3>Keywords</h3><div class="kwlist">${kws}</div>` : ''}
+    <button class="primary" data-close="1">Close</button>
+  </div></div>`;
+}
+
+function showCardDetail(uid: number): void {
+  const c = shownCards.get(uid);
+  if (!c) return;
+  closeCardDetail();
+  const host = document.createElement('div');
+  host.id = 'card-detail';
+  host.innerHTML = cardDetailHTML(c);
+  host.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.close) closeCardDetail();
+  });
+  document.body.appendChild(host);
+}
+
+function closeCardDetail(): void {
+  document.getElementById('card-detail')?.remove();
+}
+
+// Each click re-renders the board, so the two clicks of a double click land on
+// different DOM nodes and the native dblclick event never fires. Detect it by uid.
+const DOUBLE_CLICK_MS = 400;
+let lastCardClick = { uid: -1, at: 0 };
+
+/** Returns true when this click completes a double click on a card. */
+function checkDoubleClick(e: Event): boolean {
+  const el = (e.target as HTMLElement).closest('[data-card]') as HTMLElement | null;
+  if (!el) return false;
+  const uid = Number(el.dataset.card);
+  const now = performance.now();
+  if (lastCardClick.uid === uid && now - lastCardClick.at < DOUBLE_CLICK_MS) {
+    lastCardClick = { uid: -1, at: 0 };
+    window.getSelection()?.removeAllRanges();
+    showCardDetail(uid);
+    return true;
+  }
+  lastCardClick = { uid, at: now };
+  return false;
+}
+
 function render(): void {
+  shownCards.clear();
   if (!state) {
     renderStart();
     return;
@@ -328,6 +401,7 @@ function render(): void {
         .join('')}</div>
       <details><summary>Keywords</summary>
         ${(Object.keys(KEYWORD_TEXT) as Keyword[])
+          .sort((a, b) => a.localeCompare(b))
           .map((k) => `<p><b>${cap(k)}</b> – ${esc(KEYWORD_TEXT[k])}</p>`)
           .join('')}
       </details>
@@ -419,6 +493,7 @@ function movesNow(): Move[] {
 }
 
 function onClick(e: Event): void {
+  if (checkDoubleClick(e)) return;
   const el = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
   if (!el) return;
   const act = el.dataset.act;
@@ -510,5 +585,8 @@ function onClick(e: Event): void {
 export function startUI(el: HTMLElement): void {
   root = el;
   root.addEventListener('click', onClick);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCardDetail();
+  });
   render();
 }
