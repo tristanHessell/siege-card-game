@@ -157,14 +157,14 @@ const unique: CardDef[] = [
   uu('throwing_axeman', 'franks', 'Throwing Axeman', 3, { food: 2, gold: 1 }, 'Franks. Infantry that hurls axes over the line.', {
     kw: { reach: true },
   }),
-  uu('huskarl', 'goths', 'Huskarl', 3, { food: 1 }, 'Goths. Cheap, tough, and good at tearing down buildings.', {
+  uu('huskarl', 'goths', 'Huskarl', 3, { food: 2 }, 'Goths. Cheap, tough, and good at tearing down buildings.', {
     kw: { breaker: true },
   }),
   uu('samurai', 'japanese', 'Samurai', 4, { food: 2, gold: 1 }, 'Japanese. A duellist who cuts down anything.'),
   uu('mangudai', 'mongols', 'Mangudai', 3, { food: 1, gold: 2 }, 'Mongols. Mounted archers who strike from anywhere.', {
     kw: { reach: true, charge: true },
   }),
-  uu('war_elephant', 'persians', 'War Elephant', 6, { food: 3, gold: 2 }, 'Persians. Slow, enormous, and it flattens walls.', {
+  uu('war_elephant', 'persians', 'War Elephant', 6, { food: 4, gold: 3 }, 'Persians. Slow, enormous, and it flattens walls.', {
     kw: { breaker: true },
   }),
   uu('mameluke', 'saracens', 'Mameluke', 4, { gold: 2, food: 1 }, 'Saracens. Camel riders who throw scimitars.', {

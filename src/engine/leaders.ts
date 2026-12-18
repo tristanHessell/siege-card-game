@@ -40,13 +40,14 @@ export const LEADERS: LeaderDef[] = [
     statics: { damage: { vsFixed: 1 } },
     staticText: 'Attacks on fixed cards deal +1 damage.',
     activated: { kind: 'rally', name: 'War Cry', text: 'Once per game: your units get +1 until the end of the round.', limit: 'game', amount: 1 },
+    start: { defender: { gold: 9, food: 16 }, attacker: { gold: 3, food: 3 } },
   }),
   civ('chinese', 'Chinese', 'A large starting population and cheap technology.', 'Archer civilisation', {
     lacks: ['ram'],
     statics: { startCards: 2 },
     staticText: 'Start the game with 2 extra cards in hand.',
     activated: { kind: 'draw', name: 'Imperial Examination', text: 'Once per game: draw 2 cards.', limit: 'game', amount: 2 },
-    start: { defender: { gold: 8, food: 14 }, attacker: { gold: 3, food: 3 } },
+    start: { defender: { gold: 9, food: 16 }, attacker: { gold: 3, food: 3 } },
   }),
   civ('franks', 'Franks', 'Heavily armoured knights and free farm upgrades.', 'Cavalry civilisation', {
     lacks: ['crossbowmen', 'ballista'],
