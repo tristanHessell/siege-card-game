@@ -13,7 +13,7 @@ export const RULES = {
   /** Actions a player takes in a row before the opponent gets their turn. */
   actionsPerTurn: 2,
   /** Defender wins when the round limit is reached ("the relief army arrives"). */
-  roundLimit: 9,
+  roundLimit: 14,
   /** Defender wins by rout when the counter is pushed this far past the starting distance. */
   routMargin: 2,
   /** When the attacker's deck is empty, the counter creeps back out this much each round. */
@@ -24,6 +24,8 @@ export const RULES = {
   roleSize: 15,
   /** Upkeep a defender pays each round per fixed card with `upkeep`. */
   upkeepPerCard: 1,
+  /** Whether a standing wall stops the attacker pushing through an empty front row. */
+  wallsStopPushes: false as boolean,
 } as const;
 
 export type Band = 'keep' | 'approach' | 'open';

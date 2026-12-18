@@ -366,7 +366,7 @@ function playMoves(st: GameState, role: Role, setup: boolean): Move[] {
     if (d.kind === 'unit') {
       if (role === 'defender' && d.anchor !== undefined && st.counter < d.anchor) continue;
       const span = kwNum(d, 'span') ?? 1;
-      const rows = d.kw.span ? [0] : [0, 1];
+      const rows = d.kw.span || d.kw.blocks ? [0] : [0, 1];
       for (const row of rows) {
         for (let slot = 0; slot + span <= RULES.slots; slot++) {
           let free = true;
@@ -398,6 +398,8 @@ function attackMoves(st: GameState, role: Role): Move[] {
   const enemy = other(role);
   const front = rowCards(st, enemy, 0);
   const back = rowCards(st, enemy, 1);
+  // A standing wall must be broken before the attacker can push through an empty front row.
+  const walled = RULES.wallsStopPushes && role === 'attacker' && uniqueCards(st, enemy).some((c) => c.def.kw.blocks);
   for (const c of uniqueCards(st, role)) {
     if (c.def.kind !== 'unit' || c.def.kw.passive) continue;
     if (c.actedRound === st.round || c.restUntil >= st.round) continue;
@@ -407,7 +409,7 @@ function attackMoves(st: GameState, role: Role): Move[] {
     const targets = [...front];
     if (reach || front.length === 0) targets.push(...back);
     for (const t of targets) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'card', uid: t.uid } });
-    if (front.length === 0) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'through' } });
+    if (front.length === 0 && !walled) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'through' } });
   }
   return moves;
 }

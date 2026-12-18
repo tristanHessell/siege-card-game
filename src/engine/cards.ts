@@ -51,7 +51,7 @@ export const KEYWORD_TEXT: Record<Keyword, string> = {
   hidden: 'Always enters face down.',
   open: 'Must be played face up.',
   stealth: 'May be played face down even if it normally would not be.',
-  blocks: 'While standing, the counter cannot move past its anchor.',
+  blocks: 'Stands in the front row. While standing, the counter cannot move past its anchor.',
   passive: 'Cannot attack and does not strike back.',
   scout: 'When revealed, draw a card.',
   spy: 'When revealed, peek at one of the opponent’s face-down cards.',
@@ -200,20 +200,17 @@ const defender: CardDef[] = [
   card('palisade', 'Palisade Wall', 'unit', 4, { food: 1 }, 'Cheap timber wall. Blocks the counter.', {
     mobility: 'fixed',
     anchor: 6,
-    kw: { span: 2, blocks: true, passive: true },
-    upkeep: true,
+    kw: { blocks: true, passive: true },
   }),
   card('stone_wall', 'Stone Wall', 'unit', 6, { food: 2, gold: 1 }, 'Heavy masonry. Blocks the counter.', {
     mobility: 'fixed',
     anchor: 4,
-    kw: { span: 2, blocks: true, passive: true },
-    upkeep: true,
+    kw: { blocks: true, passive: true },
   }),
   card('gatehouse', 'Gatehouse', 'unit', 8, { food: 2, gold: 2 }, 'The last line before the keep.', {
     mobility: 'fixed',
     anchor: 2,
-    kw: { span: 4, blocks: true, passive: true },
-    upkeep: true,
+    kw: { span: 2, blocks: true, passive: true },
   }),
   card('watchtower', 'Watchtower', 'unit', 3, { food: 2 }, 'Always hits for 2, from above the front line.', {
     mobility: 'fixed',
