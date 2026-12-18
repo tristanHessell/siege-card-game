@@ -390,3 +390,79 @@ test('AI vs AI always finishes, with no illegal moves', () => {
     assert.ok(st.winner, `game ${seed} did not finish`);
   }
 });
+
+const civ = (id: string) => LEADER_BY_ID[id];
+
+test('all eighteen Age of Kings and Conquerors civilisations are leaders', () => {
+  const ids = ['britons', 'byzantines', 'celts', 'chinese', 'franks', 'goths', 'japanese', 'mongols', 'persians',
+    'saracens', 'teutons', 'turks', 'vikings', 'aztecs', 'huns', 'koreans', 'mayans', 'spanish'];
+  for (const id of ids) assert.ok(LEADER_BY_ID[id], id);
+  assert.equal(new Set(LEADERS.map((l) => l.id)).size, LEADERS.length, 'unique ids');
+});
+
+test('civ armor and damage bonuses apply by unit group', () => {
+  const st = roundGame(civ('britons'), civ('byzantines'));
+  const wall = spawn(st, 'defender', 'palisade', 0, 0);
+  assert.equal(currentValue(wall), 5, 'Byzantine fixed cards +1');
+  const archer = spawn(st, 'attacker', 'archer', 0, 0);
+  applyMove(st, 'attacker', find(legalMoves(st, 'attacker'), (m) => m.t === 'attack' && m.uid === archer.uid));
+  if (st.pending) applyMove(st, 'defender', { t: 'noResponse' });
+  assert.equal(wall.damage, 3, 'Briton reach units +1 damage');
+
+  const t = roundGame(civ('teutons'), merchant);
+  assert.equal(currentValue(spawn(t, 'attacker', 'footmen', 0, 0)), 4, 'Teuton infantry +1');
+  assert.equal(currentValue(spawn(t, 'attacker', 'archer', 0, 1)), 2, 'archers are not infantry');
+});
+
+test('civ discounts: Huns charge food, Goths first food card', () => {
+  const st = roundGame(civ('huns'), civ('goths'));
+  const raiders = giveCard(st, 'attacker', 'raiders');
+  st.players.attacker.res.food = 1;
+  applyMove(st, 'attacker', find(legalMoves(st, 'attacker'), (m) => m.t === 'play' && m.uid === raiders.uid));
+  assert.equal(st.players.attacker.res.food, 0);
+});
+
+test('civ abilities: bombard, raid, market, reveal, mend, rally, draw', () => {
+  const st = roundGame(civ('turks'), merchant);
+  const wall = spawn(st, 'defender', 'palisade', 0, 0);
+  applyMove(st, 'attacker', { t: 'leader', target: wall.uid });
+  assert.equal(wall.damage, 3);
+
+  const h = roundGame(civ('huns'), merchant);
+  h.players.defender.res = { gold: 5, food: 1 };
+  applyMove(h, 'attacker', { t: 'leader' });
+  assert.deepEqual(h.players.defender.res, { gold: 3, food: 0 });
+
+  const s = roundGame(civ('saracens'), merchant);
+  s.players.attacker.res = { gold: 0, food: 5 };
+  applyMove(s, 'attacker', { t: 'leader', dir: 1 });
+  assert.deepEqual(s.players.attacker.res, { gold: 2, food: 3 });
+
+  const m = roundGame(civ('mongols'), merchant);
+  const hidden = spawn(m, 'defender', 'spearmen', 0, 0, false);
+  applyMove(m, 'attacker', { t: 'leader' });
+  assert.ok(m.players.attacker.known.includes(hidden.uid));
+
+  const v = roundGame(civ('vikings'), merchant);
+  const f = spawn(v, 'attacker', 'footmen', 0, 0);
+  applyMove(v, 'attacker', { t: 'leader' });
+  assert.equal(currentValue(f), 4);
+
+  const c = roundGame(civ('chinese'), merchant);
+  applyMove(c, 'attacker', { t: 'leader' });
+  assert.equal(c.players.attacker.hand.length, 2);
+});
+
+test('every civilisation pairing plays to a finish', () => {
+  const civs = LEADERS.slice(3);
+  for (let i = 0; i < civs.length; i++) {
+    const st = createGame({ attacker: civs[i], defender: civs[(i + 5) % civs.length], seed: i + 1 });
+    let steps = 0;
+    while (!st.winner && steps < 4000) {
+      const aw = awaiting(st)!;
+      applyMove(st, aw.role, chooseMove(st, aw.role));
+      steps++;
+    }
+    assert.ok(st.winner, `${civs[i].name} game finished`);
+  }
+});

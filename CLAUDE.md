@@ -33,6 +33,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
 - Fixed and retreat cards are tied to a counter `anchor`. When the counter passes below it, fixed cards are destroyed (or withdraw for the Nomad) and retreat cards return to hand. Blocking walls stop the counter at their anchor.
 - Barrage cards are played from hand, are unstoppable, need the counter to be far out (`minCounter`), and return to hand at end of round.
 - Resources are gold and food. A leader's `identity` decides which cards are legal in its decks.
+- Leaders: the original three (Merchant Prince, Warlord, Nomad Chieftain) plus the 18 Age of Kings and Conquerors civilisations, built with `civ()` in `leaders.ts`. Their passives are data in `LeaderStatics` (`types.ts`): damage, armor and discounts by unit group (`unitGroups` in `engine.ts`: infantry, reach, charge, fixed), heal bonus, extra opening cards, defender income, regen, bounty. Abilities are `LeaderAbility` kinds resolved in `resolveLeader`. Targeted ones (`bombard`) generate one `{ t: 'leader', target }` move per enemy card.
 
 ## Conventions
 

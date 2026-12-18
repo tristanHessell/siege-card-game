@@ -12,6 +12,7 @@ import type {
   Pool,
   Role,
   Row,
+  UnitGroup,
 } from './types';
 
 // ------------------------------------------------------------------ utilities
@@ -39,7 +40,23 @@ function log(st: GameState, msg: string): void {
 }
 
 export function currentValue(c: CardInst): number {
-  return c.def.value + c.bonus - c.damage;
+  return c.def.value + c.bonus + (c.armor ?? 0) - c.damage;
+}
+
+/** The groups a card belongs to, for leader bonuses. Infantry: plain mobile fighters. */
+export function unitGroups(def: CardDef): UnitGroup[] {
+  const g: UnitGroup[] = [];
+  if (def.mobility === 'fixed') g.push('fixed');
+  if (def.kind !== 'unit') return g;
+  if (def.kw.reach) g.push('reach');
+  if (def.kw.charge) g.push('charge');
+  if (def.mobility !== 'fixed' && !def.kw.reach && !def.kw.charge && !def.kw.passive) g.push('infantry');
+  return g;
+}
+
+function groupSum(table: Partial<Record<string, number>> | undefined, def: CardDef): number {
+  if (!table) return 0;
+  return unitGroups(def).reduce((n, g) => n + (table[g] ?? 0), 0);
 }
 
 function newCard(st: GameState, def: CardDef, owner: Role): CardInst {
@@ -50,6 +67,7 @@ function newCard(st: GameState, def: CardDef, owner: Role): CardInst {
     faceUp: true,
     damage: 0,
     bonus: 0,
+    armor: 0,
     enteredRound: 0,
     actedRound: 0,
     restUntil: 0,
@@ -78,6 +96,7 @@ function makePlayer(st: GameState, role: Role, leader: LeaderDef): PlayerState {
     abilityRound: false,
     abilityGame: false,
     firstGoldUsed: false,
+    firstFoodUsed: false,
     known: [],
   };
 }
@@ -105,6 +124,10 @@ export function createGame(opts: { attacker: LeaderDef; defender: LeaderDef; see
   };
   draw(st, 'attacker', RULES.startingHand);
   draw(st, 'defender', RULES.defenderStartingHand);
+  for (const role of ['attacker', 'defender'] as Role[]) {
+    const extra = st.players[role].leader.statics.startCards ?? 0;
+    if (extra > 0) draw(st, role, extra);
+  }
   log(st, `The ${opts.attacker.name} marches on the ${opts.defender.name}.`);
   log(st, 'Setup: the defender positions the garrison.');
   return st;
@@ -158,6 +181,7 @@ function removeFromBoard(st: GameState, card: CardInst): void {
 function placeOnBoard(st: GameState, card: CardInst, row: number, slot: number): void {
   const span = kwNum(card.def, 'span') ?? 1;
   for (let i = 0; i < span; i++) st.board[card.owner][row][slot + i] = card;
+  card.armor = groupSum(st.players[card.owner].leader.statics.armor, card.def);
 }
 
 /** Test/debug helper: drop a card straight onto the board. */
@@ -181,6 +205,7 @@ function destroy(st: GameState, card: CardInst, why: string): void {
   card.faceUp = true;
   card.damage = 0;
   card.bonus = 0;
+  card.armor = 0;
   st.players[card.owner].discard.push(card);
   log(st, `${card.def.name} ${why}`);
 }
@@ -190,6 +215,7 @@ function returnToHand(st: GameState, card: CardInst, why: string): void {
   card.faceUp = true;
   card.damage = 0;
   card.bonus = 0;
+  card.armor = 0;
   st.players[card.owner].hand.push(card);
   log(st, `${card.def.name} ${why}`);
 }
@@ -284,7 +310,15 @@ function moveCounter(st: GameState, delta: number, why: string): void {
 export function effectiveCost(st: GameState, role: Role, def: CardDef): Pool {
   const cost = { gold: def.cost.gold ?? 0, food: def.cost.food ?? 0 };
   const p = st.players[role];
-  if (p.leader.statics.goldDiscount && !p.firstGoldUsed && cost.gold > 0) cost.gold -= 1;
+  const s = p.leader.statics;
+  if (s.goldDiscount && !p.firstGoldUsed && cost.gold > 0) cost.gold -= 1;
+  if (s.foodDiscount && !p.firstFoodUsed && cost.food > 0) cost.food -= 1;
+  if (s.discount) {
+    for (const g of unitGroups(def)) {
+      const res = s.discount[g];
+      if (res && cost[res] > 0) cost[res] -= 1;
+    }
+  }
   return cost;
 }
 
@@ -300,6 +334,7 @@ function pay(st: GameState, role: Role, def: CardDef): void {
   p.res.gold -= c.gold;
   p.res.food -= c.food;
   if ((def.cost.gold ?? 0) > 0) p.firstGoldUsed = true;
+  if ((def.cost.food ?? 0) > 0) p.firstFoodUsed = true;
 }
 
 // ------------------------------------------------------------------ move generation
@@ -409,6 +444,27 @@ function leaderMoves(st: GameState, role: Role): Move[] {
       const moves: Move[] = [];
       if (counterAfter(st, -2) !== st.counter) moves.push({ t: 'leader', dir: -1 });
       moves.push({ t: 'leader', dir: 1 });
+      return moves;
+    }
+    case 'draw':
+      return p.deck.length > 0 && p.hand.length < RULES.handCap ? [{ t: 'leader' }] : [];
+    case 'mend':
+      return uniqueCards(st, role).some((c) => c.damage > 0) ? [{ t: 'leader' }] : [];
+    case 'rally':
+      return uniqueCards(st, role).some((c) => c.def.kind === 'unit') ? [{ t: 'leader' }] : [];
+    case 'reveal':
+      return uniqueCards(st, other(role)).some((c) => !c.faceUp && !p.known.includes(c.uid)) ? [{ t: 'leader' }] : [];
+    case 'bombard':
+      return uniqueCards(st, other(role)).map((c) => ({ t: 'leader', target: c.uid }) as Move);
+    case 'raid': {
+      const o = st.players[other(role)].res;
+      return o.gold + o.food > 0 ? [{ t: 'leader' }] : [];
+    }
+    case 'market': {
+      const n = a.amount ?? 2;
+      const moves: Move[] = [];
+      if (p.res.food >= n) moves.push({ t: 'leader', dir: 1 });
+      if (p.res.gold >= n) moves.push({ t: 'leader', dir: -1 });
       return moves;
     }
   }
@@ -626,7 +682,7 @@ function resolveDeclared(st: GameState, role: Role, move: Move, card: CardInst |
         log(st, `${src.def.name}'s ability is cancelled.`);
         return;
       }
-      const n = kwNum(src.def, 'heal') ?? kwNum(src.def, 'repair') ?? 0;
+      const n = (kwNum(src.def, 'heal') ?? kwNum(src.def, 'repair') ?? 0) + (p.leader.statics.healBonus ?? 0);
       tgt.damage = Math.max(0, tgt.damage - n);
       log(st, `${src.def.name} restores ${n} to ${tgt.faceUp ? tgt.def.name : 'a hidden card'}.`);
       return;
@@ -642,7 +698,13 @@ function attackDamage(st: GameState, c: CardInst, vs: CardInst): number {
   const cap = kwNum(c.def, 'capped');
   if (cap !== undefined) base = Math.min(base, cap);
   if (c.def.kw.breaker && vs.def.mobility === 'fixed') base *= 2;
-  if (st.players[c.owner].leader.statics.freshCharge && c.enteredRound === st.round) base += 1;
+  const s = st.players[c.owner].leader.statics;
+  if (s.freshCharge && c.enteredRound === st.round) base += 1;
+  if (s.damage) {
+    base += groupSum(s.damage, c.def);
+    if (vs.def.mobility === 'fixed') base += s.damage.vsFixed ?? 0;
+    if (c.def.kind === 'unit' && (c.def.cost.gold ?? 0) > 0) base += s.damage.gold ?? 0;
+  }
   return base;
 }
 
@@ -681,6 +743,14 @@ function resolveAttack(
   log(st, `${atk.def.name} attacks ${tgt.def.name}: ${toTarget} damage dealt, ${toAttacker} taken.`);
   dealDamage(st, tgt, toTarget);
   dealDamage(st, atk, toAttacker);
+  if (!isOnBoard(st, tgt)) bounty(st, atk.owner);
+  if (!isOnBoard(st, atk)) bounty(st, tgt.owner);
+}
+
+function bounty(st: GameState, role: Role): void {
+  if (!st.players[role].leader.statics.bounty) return;
+  st.players[role].res.gold += 1;
+  log(st, `${role} takes 1 gold in spoils.`);
 }
 
 function resolveLeader(st: GameState, role: Role, move: Move): void {
@@ -690,9 +760,12 @@ function resolveLeader(st: GameState, role: Role, move: Move): void {
   else p.abilityRound = true;
   log(st, `${role} uses ${a.name}.`);
   switch (a.kind) {
-    case 'treasury':
-      p.res.gold += 4;
+    case 'treasury': {
+      const g = a.gain ?? { gold: 4 };
+      p.res.gold += g.gold ?? 0;
+      p.res.food += g.food ?? 0;
       break;
+    }
     case 'conscript':
       p.res.food -= 2;
       p.freePlays += 1;
@@ -700,6 +773,48 @@ function resolveLeader(st: GameState, role: Role, move: Move): void {
     case 'relocate':
       moveCounter(st, ((move as { dir?: 1 | -1 }).dir ?? 1) * 2, a.name);
       break;
+    case 'draw':
+      draw(st, role, a.amount ?? 2);
+      break;
+    case 'mend':
+      for (const c of uniqueCards(st, role)) c.damage = 0;
+      break;
+    case 'rally':
+      for (const c of uniqueCards(st, role)) if (c.def.kind === 'unit') c.bonus += a.amount ?? 1;
+      break;
+    case 'reveal':
+      for (const c of uniqueCards(st, other(role))) if (!c.faceUp && !p.known.includes(c.uid)) p.known.push(c.uid);
+      break;
+    case 'bombard': {
+      const t = locate(st, (move as { target?: number }).target ?? -1)?.card;
+      if (!t) break;
+      flip(st, t);
+      dealDamage(st, t, a.amount ?? 2);
+      if (!isOnBoard(st, t)) bounty(st, role);
+      break;
+    }
+    case 'raid': {
+      const o = st.players[other(role)].res;
+      const n = a.amount ?? 2;
+      const gold = Math.min(n, o.gold);
+      const food = Math.min(n, o.food);
+      o.gold -= gold;
+      o.food -= food;
+      log(st, `The enemy loses ${gold} gold and ${food} food.`);
+      break;
+    }
+    case 'market': {
+      const n = a.amount ?? 2;
+      const dir = (move as { dir?: 1 | -1 }).dir ?? 1;
+      if (dir === 1) {
+        p.res.food -= n;
+        p.res.gold += n;
+      } else {
+        p.res.gold -= n;
+        p.res.food += n;
+      }
+      break;
+    }
   }
 }
 
@@ -731,12 +846,18 @@ function startRound(st: GameState): void {
     p.passed = false;
     p.abilityRound = false;
     p.firstGoldUsed = false;
+    p.firstFoodUsed = false;
     p.freePlays = 0;
     draw(st, role, RULES.drawPerRound);
   }
   const a = st.players.attacker;
   a.res.gold += a.leader.income.gold;
   a.res.food += a.leader.income.food;
+  const d = st.players.defender;
+  if (d.leader.statics.defenderIncome) {
+    d.res.gold += d.leader.income.gold;
+    d.res.food += d.leader.income.food;
+  }
   log(st, `— Round ${st.round} —`);
   if (a.deck.length === 0) {
     log(st, 'The attacker is out of supplies.');
@@ -763,8 +884,10 @@ function endRound(st: GameState): void {
     const back = p.discard.filter((c) => c.def.kind === 'barrage');
     p.discard = p.discard.filter((c) => c.def.kind !== 'barrage');
     for (const c of back) p.hand.push(c);
+    const regen = p.leader.statics.regen;
     for (const c of uniqueCards(st, role)) {
       c.bonus = 0;
+      if (regen && c.damage > 0 && unitGroups(c.def).includes('infantry')) c.damage -= 1;
       if (currentValue(c) <= 0) destroy(st, c, 'is destroyed');
     }
   }

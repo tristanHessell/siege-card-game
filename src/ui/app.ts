@@ -20,7 +20,8 @@ import type { CardDef, CardInst, GameState, Keyword, Move, Role } from '../engin
 let root: HTMLElement;
 let state: GameState | null = null;
 let me: Role = 'defender';
-let sel: { uid: number; from: 'hand' | 'board' } | null = null;
+/** `from: 'leader'` means a targeted leader ability is waiting for an enemy card (uid is unused). */
+let sel: { uid: number; from: 'hand' | 'board' | 'leader' } | null = null;
 let preferDown = true;
 let aiTimer = 0;
 
@@ -146,6 +147,8 @@ function computeHighlights(moves: Move[]): Highlights {
       if (m.target.kind === 'card') h.cards.add(m.target.uid);
       else h.through = true;
     } else if (m.t === 'ability' && sel.from === 'board' && m.uid === sel.uid) {
+      h.cards.add(m.target);
+    } else if (m.t === 'leader' && sel.from === 'leader' && m.target !== undefined) {
       h.cards.add(m.target);
     }
   }
@@ -339,9 +342,25 @@ function render(): void {
     if (h.through) ctl.push(`<button data-act="through">${me === 'attacker' ? 'Advance unblocked' : 'Sally forth'}</button>`);
     if (h.faceChoice) ctl.push(`<button data-act="togglefd">${preferDown ? 'Placing face down' : 'Placing face up'}</button>`);
     const a = st.players[me].leader.activated;
+    let targetedShown = false;
     for (const m of moves) {
       if (m.t !== 'leader' || !a) continue;
-      const dirText = m.dir === undefined ? '' : m.dir === -1 ? ' (toward the keep)' : ' (away)';
+      if (m.target !== undefined) {
+        if (targetedShown) continue;
+        targetedShown = true;
+        ctl.push(`<button data-act="leadertarget" title="${esc(a.text)}">${esc(a.name)}${sel?.from === 'leader' ? ' (pick an enemy card)' : ''}</button>`);
+        continue;
+      }
+      const dirText =
+        m.dir === undefined
+          ? ''
+          : a.kind === 'market'
+            ? m.dir === 1
+              ? ' (food \u2192 gold)'
+              : ' (gold \u2192 food)'
+            : m.dir === -1
+              ? ' (toward the keep)'
+              : ' (away)';
       ctl.push(
         `<button data-act="leader" ${m.dir !== undefined ? `data-dir="${m.dir}"` : ''} title="${esc(a.text)}">${esc(a.name)}${dirText}</button>`,
       );
@@ -415,7 +434,7 @@ function render(): void {
 function renderStart(): void {
   const opts = LEADERS.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
   const leaders = LEADERS.map(
-    (l) => `<div class="lcard"><b>${esc(l.name)}</b><p>${esc(l.blurb)}</p>
+    (l) => `<div class="lcard"><b>${esc(l.name)}</b>${l.flavor ? ` <span class="flavor">${esc(l.flavor)}</span>` : ''}<p>${esc(l.blurb)}</p>
       <p><i>Passive:</i> ${esc(l.staticText)}</p>
       ${l.activated ? `<p><i>${esc(l.activated.name)}:</i> ${esc(l.activated.text)}</p>` : ''}
       <p class="res">Defender start \u{1FA99}${l.start.defender.gold} \u{1F33E}${l.start.defender.food} · Attacker start \u{1FA99}${l.start.attacker.gold} \u{1F33E}${l.start.attacker.food}, income \u{1FA99}${l.income.gold} \u{1F33E}${l.income.food}</p></div>`,
@@ -539,6 +558,9 @@ function onClick(e: Event): void {
       if (m) doMove(m);
       return;
     }
+    case 'leadertarget':
+      sel = sel?.from === 'leader' ? null : { uid: -1, from: 'leader' };
+      return render();
     case 'leader': {
       const dir = el.dataset.dir === undefined ? undefined : Number(el.dataset.dir);
       const m = moves.find((x) => x.t === 'leader' && x.dir === dir);
@@ -567,6 +589,7 @@ function onClick(e: Event): void {
       if (aw.kind === 'response') return;
       if (sel) {
         const m = moves.find((x) => {
+          if (sel!.from === 'leader') return x.t === 'leader' && x.target === uid;
           if (sel!.from === 'hand') return x.t === 'play' && x.uid === sel!.uid && x.target === uid;
           if (x.t === 'attack') return x.uid === sel!.uid && x.target.kind === 'card' && x.target.uid === uid;
           return x.t === 'ability' && x.uid === sel!.uid && x.target === uid;

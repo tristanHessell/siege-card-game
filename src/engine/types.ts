@@ -62,12 +62,56 @@ export interface CardInst {
   faceUp: boolean;
   damage: number;
   bonus: number;
+  /** Permanent extra value from the owner's leader, set when the card enters the board. */
+  armor: number;
   enteredRound: number;
   actedRound: number;
   restUntil: number;
 }
 
 export type Row = (CardInst | null)[];
+
+/** Unit groups leader bonuses can refer to. See `unitGroups` in engine.ts. */
+export type UnitGroup = 'infantry' | 'reach' | 'charge' | 'fixed';
+
+export interface LeaderStatics {
+  /** First card each round that costs gold costs 1 less gold. */
+  goldDiscount?: boolean;
+  /** First card each round that costs food costs 1 less food. */
+  foodDiscount?: boolean;
+  /** Cards deal +1 damage in the round they enter play. */
+  freshCharge?: boolean;
+  /** Fixed cards passed by the counter return to hand instead of dying. */
+  nomad?: boolean;
+  /** Extra attack damage by unit group; `vsFixed` applies to any attack on a fixed card. */
+  damage?: Partial<Record<UnitGroup | 'vsFixed' | 'gold', number>>;
+  /** Extra permanent value by group, applied when the card enters the board. */
+  armor?: Partial<Record<UnitGroup, number>>;
+  /** Cards in a group cost 1 less of a resource. */
+  discount?: Partial<Record<UnitGroup, Resource>>;
+  /** Heal and repair restore this much more. */
+  healBonus?: number;
+  /** Extra cards in the opening hand. */
+  startCards?: number;
+  /** The defender also collects income each round. */
+  defenderIncome?: boolean;
+  /** Infantry recover 1 wound at the end of each round. */
+  regen?: boolean;
+  /** Gain 1 gold whenever one of your attacks (or strikes back) destroys an enemy card. */
+  bounty?: boolean;
+}
+
+export type LeaderAbility =
+  | 'treasury'
+  | 'conscript'
+  | 'relocate'
+  | 'draw'
+  | 'mend'
+  | 'rally'
+  | 'reveal'
+  | 'bombard'
+  | 'raid'
+  | 'market';
 
 export interface LeaderDef {
   id: string;
@@ -77,13 +121,19 @@ export interface LeaderDef {
   keep: number;
   start: Record<Role, Pool>;
   income: Pool;
-  statics: { goldDiscount?: boolean; freshCharge?: boolean; nomad?: boolean };
+  /** Short historical flavour line (e.g. the civilisation's speciality). */
+  flavor?: string;
+  statics: LeaderStatics;
   staticText: string;
   activated?: {
-    kind: 'treasury' | 'conscript' | 'relocate';
+    kind: LeaderAbility;
     name: string;
     text: string;
     limit: 'round' | 'game';
+    /** treasury: resources gained (default 4 gold). */
+    gain?: Partial<Pool>;
+    /** draw / bombard / raid / market: size of the effect. */
+    amount?: number;
   };
 }
 
@@ -100,6 +150,7 @@ export interface PlayerState {
   abilityRound: boolean;
   abilityGame: boolean;
   firstGoldUsed: boolean;
+  firstFoodUsed: boolean;
   /** uids of opposing face-down cards this player has peeked at. */
   known: number[];
 }
@@ -110,7 +161,7 @@ export type Move =
   | { t: 'play'; uid: number; row?: number; slot?: number; faceDown?: boolean; target?: number; dir?: 1 | -1 }
   | { t: 'attack'; uid: number; target: Target }
   | { t: 'ability'; uid: number; target: number }
-  | { t: 'leader'; dir?: 1 | -1 }
+  | { t: 'leader'; dir?: 1 | -1; target?: number }
   | { t: 'pass' }
   | { t: 'respond'; uid: number }
   | { t: 'noResponse' };
