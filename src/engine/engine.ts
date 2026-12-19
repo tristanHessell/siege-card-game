@@ -393,6 +393,33 @@ function playMoves(st: GameState, role: Role, setup: boolean): Move[] {
   return moves;
 }
 
+function columnsOf(st: GameState, c: CardInst): { row: number; cols: number[] } {
+  const loc = locate(st, c.uid)!;
+  const cols: number[] = [];
+  st.board[loc.role][loc.row].forEach((x, i) => {
+    if (x?.uid === c.uid) cols.push(i);
+  });
+  return { row: loc.row, cols };
+}
+
+/**
+ * A unit without reach sees an enemy card if they share a column and no other
+ * card stands between them (gaps are fine). Only the enemy front row can block.
+ */
+export function lineOfSight(st: GameState, atk: CardInst, tgt: CardInst): boolean {
+  const a = columnsOf(st, atk);
+  const t = columnsOf(st, tgt);
+  const enemy = tgt.owner;
+  return t.cols.some((col) => {
+    if (!a.cols.includes(col)) return false;
+    for (let row = 0; row < t.row; row++) {
+      const blocker = st.board[enemy][row][col];
+      if (blocker && blocker.uid !== tgt.uid) return false;
+    }
+    return true;
+  });
+}
+
 function attackMoves(st: GameState, role: Role): Move[] {
   const moves: Move[] = [];
   const enemy = other(role);
@@ -406,8 +433,8 @@ function attackMoves(st: GameState, role: Role): Move[] {
     const loc = locate(st, c.uid)!;
     const reach = !!c.def.kw.reach;
     if (loc.row !== 0 && !reach) continue;
-    const targets = [...front];
-    if (reach || front.length === 0) targets.push(...back);
+    // Reach hits any card; others need a clear line of sight down a shared column.
+    const targets = reach ? [...front, ...back] : [...front, ...back].filter((t) => lineOfSight(st, c, t));
     for (const t of targets) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'card', uid: t.uid } });
     if (front.length === 0 && !walled) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'through' } });
   }
@@ -741,7 +768,9 @@ function resolveAttack(
   if (!tgt) return;
   if (!tgt.faceUp) flip(st, tgt);
   const toTarget = Math.max(0, attackDamage(st, atk, tgt) - (pend?.reduction ?? 0));
-  const toAttacker = tgt.def.kw.passive ? 0 : attackDamage(st, tgt, atk);
+  // Reach attackers are only struck back by targets that also have reach.
+  const retaliates = !tgt.def.kw.passive && (!atk.def.kw.reach || !!tgt.def.kw.reach);
+  const toAttacker = retaliates ? attackDamage(st, tgt, atk) : 0;
   log(st, `${atk.def.name} attacks ${tgt.def.name}: ${toTarget} damage dealt, ${toAttacker} taken.`);
   dealDamage(st, tgt, toTarget);
   dealDamage(st, atk, toAttacker);

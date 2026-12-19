@@ -233,13 +233,44 @@ test('span cards fill several slots as one card and block the front row', () => 
   assert.equal(st.board.defender[0][1], wall);
   assert.equal(st.board.defender[0][2], wall);
   assert.equal(st.board.defender[0][0], null);
-  const atk = spawn(st, 'attacker', 'sapper', 0, 0);
+  const atk = spawn(st, 'attacker', 'sapper', 0, 2);
   const moves = legalMoves(st, 'attacker');
   const targets = moves.filter((m) => m.t === 'attack' && m.target.kind === 'card');
   assert.equal(targets.length, 1, 'one wall = one target');
   applyMove(st, 'attacker', targets[0]);
   assert.equal(locate(st, wall.uid) !== null, wall.damage < 8); // a gatehouse has 8 value
   assert.ok(locate(st, atk.uid), 'walls do not strike back');
+});
+
+test('units without reach need a clear line of sight down their column', () => {
+  const st = roundGame();
+  const atk = spawn(st, 'attacker', 'swordsman', 0, 1);
+  const opposite = spawn(st, 'defender', 'spearmen', 0, 1);
+  const aside = spawn(st, 'defender', 'spearmen', 0, 2);
+  const behind = spawn(st, 'defender', 'archer', 1, 1);
+  const open = spawn(st, 'defender', 'archer', 1, 3);
+  const targets = () =>
+    legalMoves(st, 'attacker')
+      .filter((m) => m.t === 'attack' && m.uid === atk.uid && m.target.kind === 'card')
+      .map((m) => (m as { target: { uid: number } }).target.uid);
+  assert.deepEqual(targets(), [opposite.uid], 'only the card directly opposite');
+  st.board.defender[0][1] = null;
+  assert.deepEqual(targets(), [behind.uid], 'a gap opens the line to the back row');
+  assert.ok(!targets().includes(aside.uid) && !targets().includes(open.uid));
+});
+
+test('reach attacks anything and is only struck back by reach', () => {
+  const st = roundGame();
+  const archer = spawn(st, 'attacker', 'archer', 1, 0);
+  const foot = spawn(st, 'defender', 'spearmen', 0, 3);
+  const bow = spawn(st, 'defender', 'archer', 1, 2);
+  const moves = legalMoves(st, 'attacker').filter((m) => m.t === 'attack' && m.uid === archer.uid);
+  assert.equal(moves.filter((m) => m.target.kind === 'card').length, 2);
+  applyMove(st, 'attacker', { t: 'attack', uid: archer.uid, target: { kind: 'card', uid: foot.uid } });
+  assert.equal(archer.damage, 0, 'no counter attack from a unit without reach');
+  st.round += 1; // let the archer act again
+  applyMove(st, 'attacker', { t: 'attack', uid: archer.uid, target: { kind: 'card', uid: bow.uid } });
+  assert.ok(archer.damage > 0 || locate(st, archer.uid) === null, 'reach strikes back at reach');
 });
 
 test('response window: hot oil scalds the attacker first', () => {
