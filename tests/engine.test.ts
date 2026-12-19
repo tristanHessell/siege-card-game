@@ -242,7 +242,7 @@ test('span cards fill several slots as one card and block the front row', () => 
   assert.ok(locate(st, atk.uid), 'walls do not strike back');
 });
 
-test('units without reach need a clear line of sight down their column', () => {
+test('units without reach need a clear line of sight to their own or a neighbouring column', () => {
   const st = roundGame();
   const atk = spawn(st, 'attacker', 'swordsman', 0, 1);
   const opposite = spawn(st, 'defender', 'spearmen', 0, 1);
@@ -253,10 +253,24 @@ test('units without reach need a clear line of sight down their column', () => {
     legalMoves(st, 'attacker')
       .filter((m) => m.t === 'attack' && m.uid === atk.uid && m.target.kind === 'card')
       .map((m) => (m as { target: { uid: number } }).target.uid);
-  assert.deepEqual(targets(), [opposite.uid], 'only the card directly opposite');
+  assert.deepEqual(targets().sort(), [opposite.uid, aside.uid].sort(), 'own and neighbouring columns');
   st.board.defender[0][1] = null;
-  assert.deepEqual(targets(), [behind.uid], 'a gap opens the line to the back row');
-  assert.ok(!targets().includes(aside.uid) && !targets().includes(open.uid));
+  assert.deepEqual(targets().sort(), [aside.uid, behind.uid].sort(), 'a gap opens the line to the back row');
+  assert.ok(!targets().includes(open.uid), 'two columns away is out of sight');
+});
+
+test('a back-row unit without reach moves forward to attack', () => {
+  const st = roundGame();
+  const atk = spawn(st, 'attacker', 'swordsman', 1, 2);
+  const blocked = spawn(st, 'attacker', 'levy', 1, 0);
+  spawn(st, 'attacker', 'levy', 0, 0);
+  const def = spawn(st, 'defender', 'spearmen', 0, 2);
+  const mine = legalMoves(st, 'attacker').filter((m) => m.t === 'attack');
+  assert.ok(!mine.some((m) => m.uid === blocked.uid), 'a unit with a friend in front cannot attack');
+  applyMove(st, 'attacker', { t: 'attack', uid: atk.uid, target: { kind: 'card', uid: def.uid } });
+  const loc = locate(st, atk.uid);
+  if (loc) assert.deepEqual([loc.row, loc.slot], [0, 2]);
+  assert.equal(st.board.attacker[1][2], null);
 });
 
 test('reach attacks anything and is only struck back by reach', () => {

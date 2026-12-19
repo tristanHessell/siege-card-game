@@ -403,15 +403,15 @@ function columnsOf(st: GameState, c: CardInst): { row: number; cols: number[] } 
 }
 
 /**
- * A unit without reach sees an enemy card if they share a column and no other
- * card stands between them (gaps are fine). Only the enemy front row can block.
+ * A unit without reach sees an enemy card in its own column or a neighbouring one,
+ * if no other card stands in front of the target (gaps are fine).
  */
 export function lineOfSight(st: GameState, atk: CardInst, tgt: CardInst): boolean {
   const a = columnsOf(st, atk);
   const t = columnsOf(st, tgt);
   const enemy = tgt.owner;
   return t.cols.some((col) => {
-    if (!a.cols.includes(col)) return false;
+    if (!a.cols.some((ac) => Math.abs(ac - col) <= 1)) return false;
     for (let row = 0; row < t.row; row++) {
       const blocker = st.board[enemy][row][col];
       if (blocker && blocker.uid !== tgt.uid) return false;
@@ -432,7 +432,8 @@ function attackMoves(st: GameState, role: Role): Move[] {
     if (c.actedRound === st.round || c.restUntil >= st.round) continue;
     const loc = locate(st, c.uid)!;
     const reach = !!c.def.kw.reach;
-    if (loc.row !== 0 && !reach) continue;
+    // A unit without reach in the back row can only advance into an empty slot in front of it.
+    if (loc.row !== 0 && !reach && st.board[role][0][loc.slot] !== null) continue;
     // Reach hits any card; others need a clear line of sight down a shared column.
     const targets = reach ? [...front, ...back] : [...front, ...back].filter((t) => lineOfSight(st, c, t));
     for (const t of targets) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'card', uid: t.uid } });
@@ -756,6 +757,8 @@ function resolveAttack(
     if (!isOnBoard(st, atk)) return;
   }
 
+  advance(st, atk);
+
   if (target.kind === 'through') {
     const extra = atk.def.kw.charge && bandOf(st.counter) === 'open' ? 1 : 0;
     const steps = 1 + extra;
@@ -776,6 +779,16 @@ function resolveAttack(
   dealDamage(st, atk, toAttacker);
   if (!isOnBoard(st, tgt)) bounty(st, atk.owner);
   if (!isOnBoard(st, atk)) bounty(st, tgt.owner);
+}
+
+/** A unit without reach moves in to attack: from the back row into the empty slot in front of it. */
+function advance(st: GameState, c: CardInst): void {
+  if (c.def.kw.reach) return;
+  const loc = locate(st, c.uid);
+  if (!loc || loc.row === 0 || st.board[loc.role][0][loc.slot] !== null) return;
+  st.board[loc.role][loc.row][loc.slot] = null;
+  st.board[loc.role][0][loc.slot] = c;
+  log(st, `${c.def.name} moves up to attack.`);
 }
 
 function bounty(st: GameState, role: Role): void {
