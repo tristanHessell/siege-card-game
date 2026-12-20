@@ -393,6 +393,33 @@ function playMoves(st: GameState, role: Role, setup: boolean): Move[] {
   return moves;
 }
 
+function columnsOf(st: GameState, c: CardInst): { row: number; cols: number[] } {
+  const loc = locate(st, c.uid)!;
+  const cols: number[] = [];
+  st.board[loc.role][loc.row].forEach((x, i) => {
+    if (x?.uid === c.uid) cols.push(i);
+  });
+  return { row: loc.row, cols };
+}
+
+/**
+ * A unit without reach sees an enemy card in its own column or a neighbouring one,
+ * if no other card stands in front of the target (gaps are fine).
+ */
+export function lineOfSight(st: GameState, atk: CardInst, tgt: CardInst): boolean {
+  const a = columnsOf(st, atk);
+  const t = columnsOf(st, tgt);
+  const enemy = tgt.owner;
+  return t.cols.some((col) => {
+    if (!a.cols.some((ac) => Math.abs(ac - col) <= 1)) return false;
+    for (let row = 0; row < t.row; row++) {
+      const blocker = st.board[enemy][row][col];
+      if (blocker && blocker.uid !== tgt.uid) return false;
+    }
+    return true;
+  });
+}
+
 function attackMoves(st: GameState, role: Role): Move[] {
   const moves: Move[] = [];
   const enemy = other(role);
@@ -405,9 +432,10 @@ function attackMoves(st: GameState, role: Role): Move[] {
     if (c.actedRound === st.round || c.restUntil >= st.round) continue;
     const loc = locate(st, c.uid)!;
     const reach = !!c.def.kw.reach;
-    if (loc.row !== 0 && !reach) continue;
-    const targets = [...front];
-    if (reach || front.length === 0) targets.push(...back);
+    // A unit without reach in the back row can only advance into an empty slot in front of it.
+    if (loc.row !== 0 && !reach && st.board[role][0][loc.slot] !== null) continue;
+    // Reach hits any card; others need a clear line of sight down a shared column.
+    const targets = reach ? [...front, ...back] : [...front, ...back].filter((t) => lineOfSight(st, c, t));
     for (const t of targets) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'card', uid: t.uid } });
     if (front.length === 0 && !walled) moves.push({ t: 'attack', uid: c.uid, target: { kind: 'through' } });
   }
@@ -729,6 +757,8 @@ function resolveAttack(
     if (!isOnBoard(st, atk)) return;
   }
 
+  advance(st, atk);
+
   if (target.kind === 'through') {
     const extra = atk.def.kw.charge && bandOf(st.counter) === 'open' ? 1 : 0;
     const steps = 1 + extra;
@@ -741,12 +771,24 @@ function resolveAttack(
   if (!tgt) return;
   if (!tgt.faceUp) flip(st, tgt);
   const toTarget = Math.max(0, attackDamage(st, atk, tgt) - (pend?.reduction ?? 0));
-  const toAttacker = tgt.def.kw.passive ? 0 : attackDamage(st, tgt, atk);
+  // Reach attackers are only struck back by targets that also have reach.
+  const retaliates = !tgt.def.kw.passive && (!atk.def.kw.reach || !!tgt.def.kw.reach);
+  const toAttacker = retaliates ? attackDamage(st, tgt, atk) : 0;
   log(st, `${atk.def.name} attacks ${tgt.def.name}: ${toTarget} damage dealt, ${toAttacker} taken.`);
   dealDamage(st, tgt, toTarget);
   dealDamage(st, atk, toAttacker);
   if (!isOnBoard(st, tgt)) bounty(st, atk.owner);
   if (!isOnBoard(st, atk)) bounty(st, tgt.owner);
+}
+
+/** A unit without reach moves in to attack: from the back row into the empty slot in front of it. */
+function advance(st: GameState, c: CardInst): void {
+  if (c.def.kw.reach) return;
+  const loc = locate(st, c.uid);
+  if (!loc || loc.row === 0 || st.board[loc.role][0][loc.slot] !== null) return;
+  st.board[loc.role][loc.row][loc.slot] = null;
+  st.board[loc.role][0][loc.slot] = c;
+  log(st, `${c.def.name} moves up to attack.`);
 }
 
 function bounty(st: GameState, role: Role): void {
