@@ -335,6 +335,12 @@ function render(): void {
   const ctl: string[] = [];
   if (myTurn && aw!.kind === 'response') {
     ctl.push('<button data-act="noResponse" class="primary">No response</button>');
+    const chosen = moves.find((m) => m.t === 'respond' && m.uid === sel?.uid);
+    if (chosen) {
+      const name = st.players[me].hand.find((c) => c.uid === sel!.uid)!.def.name;
+      ctl.push(`<button data-act="confirmResponse" class="primary">Confirm: play ${esc(name)}</button>`);
+      ctl.push('<button data-act="cancel">Cancel</button>');
+    }
   } else if (myTurn) {
     for (const d of h.dirs) {
       ctl.push(
@@ -550,6 +556,11 @@ function onClick(e: Event): void {
       if (m) doMove(m);
       return;
     }
+    case 'confirmResponse': {
+      const m = moves.find((x) => x.t === 'respond' && x.uid === sel?.uid);
+      if (m) doMove(m);
+      return;
+    }
     case 'cancel':
       sel = null;
       return render();
@@ -587,9 +598,8 @@ function onClick(e: Event): void {
     }
     case 'hand': {
       if (aw.kind === 'response') {
-        const m = moves.find((x) => x.t === 'respond' && x.uid === uid);
-        if (m) doMove(m);
-        return;
+        // Only select it: reactions need the confirm button, so double-clicking to read one never plays it.
+        if (!moves.some((x) => x.t === 'respond' && x.uid === uid)) return;
       }
       sel = sel?.uid === uid ? null : { uid, from: 'hand' };
       return render();

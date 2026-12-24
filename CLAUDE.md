@@ -19,6 +19,7 @@ A browser-based, asymmetric two-deck card game (attacker vs defender). TypeScrip
   - `ai.ts` AI that searches on a masked copy of the state (it cannot see hidden cards or the opponent's hand). `DEFAULT_AI` looks 4 plies ahead, keeps the best 4 moves per node, and assumes the opponent plays its own best-scoring move. `GREEDY_AI` is the old one-ply AI. A full `npm run sim` now takes several times longer.
 - `src/ui/app.ts` renders the game as HTML strings into `#app` and handles clicks by event delegation. The UI only ever applies moves taken from `legalMoves()`; it never re-implements rules.
   - Every face-up card is rendered with `data-card="<uid>"`. Double-clicking one opens a details dialog (`cardDetailHTML`) showing its stats, text and keywords. Each click re-renders the board, so the browser's `dblclick` never fires; `checkDoubleClick` detects two clicks on the same uid within 400 ms instead. The dialog lives in `#card-detail` on `document.body`, outside `#app`, so a re-render does not close it. Hidden cards never open it.
+  - Clicking a reaction in a response window only selects it; it is played by the "Confirm" button in the controls. This keeps a double-click to read the card from playing it.
   - Keyword lists shown to the player (the side panel and the card dialog) are sorted alphabetically. Keep new keyword lists sorted too.
 - `src/style.css` is linked from `index.html` (not imported in TS).
 - `tests/` and `scripts/` run under `tsx` and are not part of the `tsc` project.
