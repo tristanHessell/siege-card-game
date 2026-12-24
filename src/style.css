@@ -182,6 +182,7 @@ select { font: inherit; color: var(--text); background: var(--panel2); border: 1
 .card.selected { outline: 3px solid var(--accent); transform: translateY(-4px); }
 .card.target { outline: 3px solid var(--red); animation: pulse 1.2s ease-in-out infinite; }
 .card.respond { outline: 3px solid var(--blue); opacity: 1; }
+.card.respond.selected { outline-color: var(--accent); }
 .card .top { display: flex; justify-content: space-between; gap: 4px; align-items: flex-start; }
 .card .name { font-weight: bold; font-size: 12px; line-height: 1.1; }
 .card .cost { white-space: nowrap; font-size: 11px; }
